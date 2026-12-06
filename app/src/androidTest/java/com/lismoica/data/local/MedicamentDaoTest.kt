@@ -59,4 +59,33 @@ class MedicamentDaoTest {
         assertEquals(1, medicaments.size)
         assertEquals(medicamentId, medicaments.first().id)
     }
+
+    @Test
+    fun retrouveMedicamentActifParProduitId() = runTest {
+        val produitId = db.produitReferenceDao().inserer(
+            ProduitReference(
+                numero = "02354950",
+                type = TypeNumero.DIN,
+                nomOfficiel = "Dexilant",
+                fabricant = "Takeda",
+                drugCode = 123456,
+                dateMaj = 1_700_000_000_000,
+            ),
+        )
+
+        val medicamentId = db.medicamentDao().enregistrer(
+            Medicament(
+                produitId = produitId,
+                nomAffiche = "Dexilant",
+                posologie = "",
+                codeBarres = null,
+                dateAjout = 1_700_000_000_001,
+            ),
+        )
+
+        val sauvegarde = db.medicamentDao().parProduitId(produitId)
+        assertNotNull(sauvegarde)
+        assertEquals(medicamentId, sauvegarde!!.id)
+        assertEquals(null, db.medicamentDao().parProduitId(999_999))
+    }
 }
