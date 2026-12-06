@@ -1,5 +1,7 @@
 package com.lismoica.data.repository
 
+import com.lismoica.data.local.Categorie
+import com.lismoica.data.local.CategorieDao
 import com.lismoica.data.local.IngredientReference
 import com.lismoica.data.local.Lecture
 import com.lismoica.data.local.LectureDao
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.ConnectException
@@ -129,11 +132,54 @@ class LisMoiRepositoryTest {
         assertTrue(resultat is ResultatIdentification.Identifie)
     }
 
-    private fun repository(api: SanteCanadaApi) = LisMoiRepository(
+    @Test
+    fun `lecture medicament utilise la categorie par defaut inseree si absente`() = runTest {
+        val categorieDao = FauxCategorieDao()
+        val lectureDao = FauxLectureDao()
+        val repository = repository(FausseApi(), categorieDao, lectureDao)
+
+        val lectureId = repository.ajouterLectureMedicament(
+            date = 1_700_000_000_000,
+            texteLu = "Dexilant",
+            texteVoix = "Dexilant 30 mg",
+            langue = "fr",
+            medicamentId = null,
+        )
+
+        assertEquals(1, lectureId)
+        val categorie = categorieDao.parNom("Médicament")
+        assertNotNull(categorie)
+        assertEquals(categorie!!.id, lectureDao.enregistrees.first().categorieId)
+    }
+
+    @Test
+    fun `lecture medicament reutilise l'id de la categorie existante`() = runTest {
+        val categorieDao = FauxCategorieDao()
+        val categorieId = categorieDao.inserer(Categorie(id = 7, nom = "Médicament"))
+        val lectureDao = FauxLectureDao()
+        val repository = repository(FausseApi(), categorieDao, lectureDao)
+
+        repository.ajouterLectureMedicament(
+            date = 1_700_000_000_000,
+            texteLu = "Dexilant",
+            texteVoix = "Dexilant 30 mg",
+            langue = "fr",
+            medicamentId = null,
+        )
+
+        assertEquals(categorieId, lectureDao.enregistrees.first().categorieId)
+    }
+
+    private fun repository(
+        api: SanteCanadaApi,
+        categorieDao: CategorieDao = FauxCategorieDao(),
+        lectureDao: FauxLectureDao = FauxLectureDao(),
+    ) = LisMoiRepository(
         api = api,
         produitDao = FauxProduitDao(),
+        categorieDao = categorieDao,
         medicamentDao = FauxMedicamentDao(),
-        lectureDao = FauxLectureDao(),
+        lectureDao = lectureDao,
     )
 
     private class FausseApi(
@@ -205,15 +251,30 @@ class LisMoiRepositoryTest {
         override fun medicaments(): Flow<List<Medicament>> = flowOf(medicaments.toList())
     }
 
-    private class FauxLectureDao : LectureDao {
-        private val lectures = mutableListOf<Lecture>()
+    private class FauxCategorieDao : CategorieDao {
+        private val categories = mutableListOf<Categorie>()
 
-        override suspend fun ajouter(lecture: Lecture): Long {
-            val id = (lectures.maxOfOrNull { it.id } ?: 0) + 1
-            lectures.add(lecture.copy(id = id))
+        override suspend fun inserer(categorie: Categorie): Long {
+            val id = if (categorie.id > 0) categorie.id else (categories.maxOfOrNull { it.id } ?: 0) + 1
+            categories.add(categorie.copy(id = id))
             return id
         }
 
-        override fun lectures(): Flow<List<Lecture>> = flowOf(lectures.toList())
+        override suspend fun parNom(nom: String): Categorie? =
+            categories.firstOrNull { it.nom == nom }
+
+        override fun toutes(): Flow<List<Categorie>> = flowOf(categories.toList())
+    }
+
+    private class FauxLectureDao : LectureDao {
+        val enregistrees = mutableListOf<Lecture>()
+
+        override suspend fun ajouter(lecture: Lecture): Long {
+            val id = (enregistrees.maxOfOrNull { it.id } ?: 0) + 1
+            enregistrees.add(lecture.copy(id = id))
+            return id
+        }
+
+        override fun lectures(): Flow<List<Lecture>> = flowOf(enregistrees.toList())
     }
 }

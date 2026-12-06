@@ -1,5 +1,7 @@
 package com.lismoica.data.repository
 
+import com.lismoica.data.local.Categorie
+import com.lismoica.data.local.CategorieDao
 import com.lismoica.data.local.IngredientReference
 import com.lismoica.data.local.Lecture
 import com.lismoica.data.local.Medicament
@@ -27,9 +29,14 @@ import java.net.SocketTimeoutException
 class LisMoiRepository(
     private val api: SanteCanadaApi,
     private val produitDao: ProduitReferenceDao,
+    private val categorieDao: CategorieDao,
     private val medicamentDao: MedicamentDao,
     private val lectureDao: LectureDao,
 ) {
+
+    private companion object {
+        const val NOM_CATEGORIE_MEDICAMENT = "Médicament"
+    }
 
     suspend fun identifier(
         numero: NumeroTrouve,
@@ -81,6 +88,38 @@ class LisMoiRepository(
 
     suspend fun ajouterLecture(lecture: Lecture): Long =
         lectureDao.ajouter(lecture)
+
+    /**
+     * Enregistre une lecture liée à un médicament.
+     * La catégorie par défaut est résolue par nom dans Room ; l'UI ne reçoit pas d'ID de catégorie.
+     */
+    suspend fun ajouterLectureMedicament(
+        date: Long,
+        texteLu: String,
+        texteVoix: String,
+        langue: String,
+        medicamentId: Long?,
+        favori: Boolean = false,
+    ): Long {
+        val lecture = Lecture(
+            date = date,
+            texteLu = texteLu,
+            texteVoix = texteVoix,
+            langue = langue,
+            categorieId = categorieMedicamentId(),
+            medicamentId = medicamentId,
+            favori = favori,
+        )
+        return lectureDao.ajouter(lecture)
+    }
+
+    suspend fun categorieMedicament(): Categorie? =
+        categorieDao.parNom(NOM_CATEGORIE_MEDICAMENT)
+
+    private suspend fun categorieMedicamentId(): Long {
+        categorieDao.parNom(NOM_CATEGORIE_MEDICAMENT)?.let { return it.id }
+        return categorieDao.inserer(Categorie(nom = NOM_CATEGORIE_MEDICAMENT))
+    }
 
     private suspend fun sauvegarderProduit(
         dto: ProduitDpd,

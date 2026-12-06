@@ -26,6 +26,7 @@ class AppContainer(contexte: Context) {
         LisMoiRepository(
             api = api,
             produitDao = baseDonnees.produitReferenceDao(),
+            categorieDao = baseDonnees.categorieDao(),
             medicamentDao = baseDonnees.medicamentDao(),
             lectureDao = baseDonnees.lectureDao(),
         )
