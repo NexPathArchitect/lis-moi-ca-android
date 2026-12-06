@@ -136,7 +136,11 @@ class LisMoiRepositoryTest {
     fun `lecture medicament utilise la categorie par defaut inseree si absente`() = runTest {
         val categorieDao = FauxCategorieDao()
         val lectureDao = FauxLectureDao()
-        val repository = repository(FausseApi(), categorieDao, lectureDao)
+        val repository = repository(
+            api = FausseApi(),
+            categorieDao = categorieDao,
+            lectureDao = lectureDao,
+        )
 
         val lectureId = repository.ajouterLectureMedicament(
             date = 1_700_000_000_000,
@@ -157,7 +161,11 @@ class LisMoiRepositoryTest {
         val categorieDao = FauxCategorieDao()
         val categorieId = categorieDao.inserer(Categorie(id = 7, nom = "Médicament"))
         val lectureDao = FauxLectureDao()
-        val repository = repository(FausseApi(), categorieDao, lectureDao)
+        val repository = repository(
+            api = FausseApi(),
+            categorieDao = categorieDao,
+            lectureDao = lectureDao,
+        )
 
         repository.ajouterLectureMedicament(
             date = 1_700_000_000_000,
@@ -170,15 +178,84 @@ class LisMoiRepositoryTest {
         assertEquals(categorieId, lectureDao.enregistrees.first().categorieId)
     }
 
+    @Test
+    fun `resultat identifie enregistre le medicament et la lecture liee`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val lectureDao = FauxLectureDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            lectureDao = lectureDao,
+        )
+
+        val resultat = repository.enregistrerResultatIdentifie(
+            identifie = identifieDexilant(),
+            texteLu = "Dexilant 30 mg",
+            texteVoix = "Dexilant trente milligrammes",
+        )
+
+        val medicaments = medicamentDao.enregistres
+        assertEquals(1, medicaments.size)
+        assertEquals(resultat.medicamentId, medicaments.first().id)
+        assertEquals("Dexilant", medicaments.first().nomAffiche)
+        assertEquals("", medicaments.first().posologie)
+        assertEquals(1, lectureDao.enregistrees.size)
+        assertEquals(resultat.medicamentId, lectureDao.enregistrees.first().medicamentId)
+        assertEquals("Dexilant 30 mg", lectureDao.enregistrees.first().texteLu)
+        assertEquals("Dexilant trente milligrammes", lectureDao.enregistrees.first().texteVoix)
+    }
+
+    @Test
+    fun `deux lectures du meme produit reutilisent le medicament`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val lectureDao = FauxLectureDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            lectureDao = lectureDao,
+        )
+
+        val premier = repository.enregistrerResultatIdentifie(
+            identifie = identifieDexilant(),
+            texteLu = "Dexilant 30 mg",
+            texteVoix = "Dexilant trente milligrammes",
+        )
+        val deuxieme = repository.enregistrerResultatIdentifie(
+            identifie = identifieDexilant(),
+            texteLu = "Dexilant 30 mg",
+            texteVoix = "Relire Dexilant",
+        )
+
+        assertEquals(premier.medicamentId, deuxieme.medicamentId)
+        assertEquals(1, medicamentDao.enregistres.size)
+        assertEquals(2, lectureDao.enregistrees.size)
+        assertTrue(deuxieme.lectureId > premier.lectureId)
+    }
+
+    private fun identifieDexilant() = MedicamentIdentifie(
+        produit = ProduitReference(
+            id = 1,
+            numero = "02354950",
+            type = TypeNumero.DIN,
+            nomOfficiel = "Dexilant",
+            fabricant = "Takeda",
+            drugCode = 84014,
+            dateMaj = 1_700_000_000_000,
+        ),
+        ingredients = emptyList(),
+        depuisCache = false,
+    )
+
     private fun repository(
         api: SanteCanadaApi,
         categorieDao: CategorieDao = FauxCategorieDao(),
+        medicamentDao: FauxMedicamentDao = FauxMedicamentDao(),
         lectureDao: FauxLectureDao = FauxLectureDao(),
     ) = LisMoiRepository(
         api = api,
         produitDao = FauxProduitDao(),
         categorieDao = categorieDao,
-        medicamentDao = FauxMedicamentDao(),
+        medicamentDao = medicamentDao,
         lectureDao = lectureDao,
     )
 
@@ -238,17 +315,20 @@ class LisMoiRepositoryTest {
     }
 
     private class FauxMedicamentDao : MedicamentDao {
-        private val medicaments = mutableListOf<Medicament>()
+        val enregistres = mutableListOf<Medicament>()
 
         override suspend fun enregistrer(medicament: Medicament): Long {
-            val id = (medicaments.maxOfOrNull { it.id } ?: 0) + 1
-            medicaments.add(medicament.copy(id = id))
+            val id = (enregistres.maxOfOrNull { it.id } ?: 0) + 1
+            enregistres.add(medicament.copy(id = id))
             return id
         }
 
-        override suspend fun parId(id: Long): Medicament? = medicaments.firstOrNull { it.id == id }
+        override suspend fun parId(id: Long): Medicament? = enregistres.firstOrNull { it.id == id }
 
-        override fun medicaments(): Flow<List<Medicament>> = flowOf(medicaments.toList())
+        override suspend fun parProduitId(produitId: Long): Medicament? =
+            enregistres.firstOrNull { it.produitId == produitId && it.actif }
+
+        override fun medicaments(): Flow<List<Medicament>> = flowOf(enregistres.toList())
     }
 
     private class FauxCategorieDao : CategorieDao {

@@ -113,6 +113,42 @@ class LisMoiRepository(
         return lectureDao.ajouter(lecture)
     }
 
+    /**
+     * Enregistre le médicament reconnu puis la lecture associée.
+     * Un produit déjà sauvegardé réutilise son [Medicament] ; la catégorie reste résolue par le Repository.
+     */
+    suspend fun enregistrerResultatIdentifie(
+        identifie: MedicamentIdentifie,
+        texteLu: String,
+        texteVoix: String,
+        langue: String = "fr",
+        favori: Boolean = false,
+    ): EnregistrementResultat {
+        val produit = identifie.produit
+        val medicamentId = medicamentDao.parProduitId(produit.id)?.id ?: run {
+            val nouveauMedicament = Medicament(
+                produitId = produit.id,
+                nomAffiche = produit.nomOfficiel,
+                posologie = "",
+                codeBarres = null,
+                dateAjout = System.currentTimeMillis(),
+                actif = true,
+            )
+            medicamentDao.enregistrer(nouveauMedicament)
+        }
+
+        val lectureId = ajouterLectureMedicament(
+            date = System.currentTimeMillis(),
+            texteLu = texteLu,
+            texteVoix = texteVoix,
+            langue = langue,
+            medicamentId = medicamentId,
+            favori = favori,
+        )
+
+        return EnregistrementResultat(medicamentId = medicamentId, lectureId = lectureId)
+    }
+
     suspend fun categorieMedicament(): Categorie? =
         categorieDao.parNom(NOM_CATEGORIE_MEDICAMENT)
 
