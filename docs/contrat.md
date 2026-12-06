@@ -1,10 +1,12 @@
 # Lis-moi ça — Contrat et noms du projet
 
-**Version 1.3 — validée le 1er déc.** · Isabelle Easton · Xuefeng Hu
+**Version 1.4 — périmètre démo du 9 déc., révisé le 2 déc.** · Isabelle Easton · Xuefeng Hu
 **Référence :** section 3 du [plan de travail S1-S3](plan-travail-s1-s3-lis-moi-ca.md)
 
 Toute modification de ce document passe par une pull request **approuvée par les deux**.
 **En cas de différence avec le plan, ce contrat fait foi** pour les noms, les types et les contraintes.
+
+**Périmètre de la démo du 9 déc. :** DIN → API Santé Canada → résultat identifié → voix → enregistrement d'un médicament et d'une lecture. Le code-barres, les NPN complets, les favoris, les filtres et les rappels/prises sont des améliorations futures.
 
 ---
 
@@ -70,7 +72,7 @@ Les routes sont des constantes dans l'objet `Routes` : `Routes.ACCUEIL`, `Routes
 |---|---|
 | `GrosBouton` | Bouton pleine largeur, gros texte, icône |
 | `CarteLecture` | Une lecture de l'historique |
-| `CarteMedicament` | Un médicament (utilisé par Mes médicaments) |
+| `CarteMedicament` | Un médicament (utilisé par Mes médicaments) ; reçoit `nom: String` et `posologie: String`, pas l'entité `Medicament` |
 | `ListeAccessible` | Liste compatible TalkBack |
 | `MessageVide` | Message quand une liste est vide |
 
@@ -186,7 +188,7 @@ Index unique composé `(type, numero)` : `@Entity(indices = [Index(value = ["typ
 | `produitId` | `Long` | Clé étrangère → `ProduitReference.id`, **RESTRICT** ; index |
 | `nomAffiche` | `String` | Ex. « Dexilant 30 mg » |
 | `posologie` | `String` | Confirmée par l'utilisateur |
-| `codeBarres` | `String?` | **Index unique** (plusieurs `null` permis) |
+| `codeBarres` | `String?` | **Amélioration future** ; champ conservé pour l'index unique, mais ni l'UI ni le repository de démo ne l'utilisent |
 | `dateAjout` | `Long` | |
 | `actif` | `Boolean` | Par défaut `true` |
 
@@ -201,7 +203,7 @@ Index unique composé `(type, numero)` : `@Entity(indices = [Index(value = ["typ
 | `langue` | `String` | `"fr"` ou `"en"` |
 | `categorieId` | `Long` | Clé étrangère → `Categorie.id`, **RESTRICT** ; index |
 | `medicamentId` | `Long?` | Clé étrangère → `Medicament.id`, **SET_NULL** ; index |
-| `favori` | `Boolean` | Par défaut `false` |
+| `favori` | `Boolean` | **Amélioration future** ; absent de l'UI et du repository de démo |
 
 ### Résumé des contraintes
 
@@ -212,7 +214,7 @@ Index unique composé `(type, numero)` : `@Entity(indices = [Index(value = ["typ
 | `Categorie` → `Lecture` | **RESTRICT** : refusée si des lectures l'utilisent |
 | `Medicament` → `Lecture` | **SET_NULL** : la lecture reste dans l'historique |
 
-Index uniques : `ProduitReference(type, numero)` (composé), `Medicament.codeBarres`, `Categorie.nom`.
+Index uniques : `ProduitReference(type, numero)` (composé), `Categorie.nom` ; `Medicament.codeBarres` est réservé à l'amélioration future du code-barres.
 
 | DAO | Entité |
 |---|---|
@@ -230,20 +232,18 @@ Index uniques : `ProduitReference(type, numero)` (composé), `Medicament.codeBar
 **Classe :** `LisMoiRepository`
 
 ```kotlin
-// Identification
+// Périmètre de la démo du 9 déc.
 suspend fun identifier(numero: NumeroTrouve, texteLu: String): ResultatIdentification
-
-// Médicaments
 fun medicaments(): Flow<List<Medicament>>
 suspend fun enregistrerMedicament(medicament: Medicament): Long
+fun lectures(): Flow<List<Lecture>>
+suspend fun ajouterLecture(lecture: Lecture): Long
+
+// Améliorations futures : code-barres, favoris et filtres
 suspend fun medicamentParCodeBarres(code: String): Medicament?
 suspend fun associerCodeBarres(medicamentId: Long, code: String)
-
-// Historique
-fun lectures(): Flow<List<Lecture>>
 fun lecturesFavorites(): Flow<List<Lecture>>
 fun lecturesParCategorie(categorieId: Long): Flow<List<Lecture>>
-suspend fun ajouterLecture(lecture: Lecture): Long
 suspend fun basculerFavori(lectureId: Long)
 fun categories(): Flow<List<Categorie>>
 ```
@@ -285,7 +285,7 @@ Le repository vérifie d'abord le cache Room :
 | `lecture` | `fun preparerPourVoix(texte: String, langue: String): String` | Nombres en lettres, unités, sigles |
 | `lecture` | `object CorrectionsOcr` | Table O→0, T→1, l→1, I→1 |
 | `lecture` | `class VoteurNumeros` | Vote sur plusieurs images : `ajouter(numeros: List<NumeroTrouve>)` à chaque image, `numeroConfirme(): NumeroTrouve?` renvoie un numéro dès qu'il est lu **identique sur 3 images**, `reinitialiser()` |
-| `camera` | `class AnalyseurEtiquette` | Analyse ML Kit (texte + code-barres) de chaque image ; transmet les numéros trouvés au `VoteurNumeros` |
+| `camera` | `class AnalyseurEtiquette` | Analyse ML Kit du texte de chaque image ; le code-barres est reporté en amélioration future. Transmet les numéros trouvés au `VoteurNumeros` |
 
 Le vote est dans une classe à part, et non dans `AnalyseurEtiquette`, parce qu'il ne dépend pas de la caméra : on peut le tester avec de simples listes, sans téléphone.
 | `voix` | `class LecteurVocal` | TextToSpeech, choix de la langue, vitesse |
@@ -308,23 +308,19 @@ Le vote est dans une classe à part, et non dans `AnalyseurEtiquette`, parce qu'
 
 ## 10. Branches prévues (S1–S3)
 
-| Branche | Qui | Semaine |
+| Branche | Qui | Période |
 |---|---|---|
-| `docs/contrat` | Les deux | S1, jour 1 |
-| `feature/squelette-compose` | Isabelle | S1 |
-| `feature/theme-composants` | Isabelle | S1 |
-| `feature/room` | Xuefeng | S1 |
-| `feature/retrofit-dpd` | Xuefeng | S1 |
-| `docs/maquettes-uml` | Xuefeng | S1 |
-| `feature/camera-ocr` | Isabelle | S2 |
-| `feature/extraction-numeros` | Isabelle | S2 |
-| `feature/identification` | Xuefeng | S2 |
-| `feature/cache-hors-ligne` | Xuefeng | S2 |
-| `feature/voix` | Isabelle | S3 |
-| `feature/historique` | Isabelle | S3 |
-| `feature/confirmation` | Isabelle | S3 |
-| `feature/mes-medicaments` | Xuefeng | S3 |
-| `feature/code-barres` | Xuefeng | S3 |
+| `docs/contrat`, `docs/maquettes-uml` | Les deux / Xuefeng | S1, terminées |
+| `feature/squelette-compose`, `feature/theme-composants` | Isabelle | S1, terminées ou en revue |
+| `feature/retrofit-dpd` | Xuefeng | Avant la démo du 9 déc. |
+| `feature/room-medicaments` | Xuefeng | Avant la démo du 9 déc. |
+| `feature/mes-medicaments` | Xuefeng | Avant la démo du 9 déc. |
+| `feature/camera-ocr` | Isabelle | Avant la démo du 9 déc. |
+| `feature/confirmation-voix` | Isabelle | Avant la démo du 9 déc. |
+| `feature/cache-hors-ligne` | Xuefeng | S3, après la démo |
+| `feature/historique` | Isabelle | S3, après la démo |
+| `feature/photo-saisie-manuelle` | Isabelle | S3, après la démo |
+| `feature/code-barres`, favoris et filtres | Xuefeng / Isabelle | Amélioration future |
 
 ## 11. Fichiers de documentation (`docs/`)
 

@@ -100,10 +100,10 @@ classDiagram
 | Type | Rôle |
 |---|---|
 | `Categorie` | Catégorie par défaut : Médicament, Courrier, Menu, Autre |
-| `ProduitReference` | Cache des réponses de Santé Canada (DIN/NPN) |
+| `ProduitReference` | Cache des réponses de Santé Canada ; la démo cible les DIN, le NPN complet est futur |
 | `IngredientReference` | Ingrédients d'un produit en cache |
-| `Medicament` | Médicament personnel de l'utilisateur |
-| `Lecture` | Lecture historique (texte brut, texte voix, langue, favori) |
+| `Medicament` | Médicament personnel de l'utilisateur ; `codeBarres` reste une amélioration future |
+| `Lecture` | Lecture historique ; `favori` reste une amélioration future |
 | `CategorieDao`, `ProduitReferenceDao`, `MedicamentDao`, `LectureDao` | Accès Room |
 | `TypeConverter` | Conversion de `TypeNumero` en texte stocké par Room |
 | `AppDatabase` | Base `lismoica.db`, création des catégories par défaut |
@@ -112,7 +112,7 @@ classDiagram
 
 | Type | Rôle |
 |---|---|
-| `LisMoiRepository` | Identification, concordance, cache, médicaments, historique |
+| `LisMoiRepository` | Identification et concordance pour la démo ; médicaments et historique de base ; cache après la démo. Les méthodes code-barres, favoris et filtres sont futures. |
 | `MedicamentIdentifie` | Produit + ingrédients + `depuisCache` |
 | `ResultatIdentification` | `Identifie`, `NumeroInconnu`, `NonConcordant`, `HorsLigneSansCache`, `ErreurReseau`, `ProduitNaturelNonPrisEnCharge` |
 
@@ -126,15 +126,18 @@ classDiagram
 ## Méthodes du repository
 
 ```kotlin
+// Périmètre de la démo du 9 déc.
 suspend fun identifier(numero: NumeroTrouve, texteLu: String): ResultatIdentification
 fun medicaments(): Flow<List<Medicament>>
 suspend fun enregistrerMedicament(medicament: Medicament): Long
+fun lectures(): Flow<List<Lecture>>
+suspend fun ajouterLecture(lecture: Lecture): Long
+
+// Améliorations futures : code-barres, favoris et filtres
 suspend fun medicamentParCodeBarres(code: String): Medicament?
 suspend fun associerCodeBarres(medicamentId: Long, code: String)
-fun lectures(): Flow<List<Lecture>>
 fun lecturesFavorites(): Flow<List<Lecture>>
 fun lecturesParCategorie(categorieId: Long): Flow<List<Lecture>>
-suspend fun ajouterLecture(lecture: Lecture): Long
 suspend fun basculerFavori(lectureId: Long)
 fun categories(): Flow<List<Categorie>>
 ```

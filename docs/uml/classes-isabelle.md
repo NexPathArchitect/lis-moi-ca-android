@@ -94,15 +94,15 @@ classDiagram
 | Écran | ViewModel | Rôle |
 |---|---|---|
 | `AccueilEcran` | `AccueilViewModel` | Entrée : lire une étiquette, mes médicaments, historique |
-| `LireEcran` | `LireViewModel` | Aperçu caméra, bouton lampe, photo fixe, saisie manuelle |
+| `LireEcran` | `LireViewModel` | Aperçu caméra et analyse du texte ; la photo fixe et la saisie manuelle sont des replis S3 |
 | `ConfirmationEcran` | `LireViewModel` | Confirmation du médicament et de la posologie (Oui / Non) |
-| `HistoriqueEcran` | `HistoriqueViewModel` | Liste, réécoute, favoris, filtre par catégorie |
+| `HistoriqueEcran` | `HistoriqueViewModel` | Liste et réécoute d'une lecture ; favoris et filtre par catégorie sont futurs |
 
 ### `camera`
 
 | Type | Rôle |
 |---|---|
-| `AnalyseurEtiquette` | Analyse ML Kit de chaque image (texte + code-barres), transmet les numéros au `VoteurNumeros` |
+| `AnalyseurEtiquette` | Analyse ML Kit du texte de chaque image ; le code-barres est futur. Transmet les numéros au `VoteurNumeros` |
 
 ### `lecture`
 

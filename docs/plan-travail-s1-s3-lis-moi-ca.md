@@ -2,7 +2,7 @@
 
 **Équipe :** Isabelle Easton · Xuefeng Hu
 **Période :** 26 novembre au 16 décembre 2026
-**Version :** 2.2 — intègre la revue de Xuefeng (27 nov.), ses deux propositions et ses précisions du 28 nov.
+**Version :** 2.3 — périmètre révisé pour la démo du 9 déc. ; les fonctionnalités non critiques sont reportées en améliorations futures.
 **Référence :** plan de 6 semaines du [résumé de faisabilité](resume-faisabilite-lis-moi-ca.md)
 
 ---
@@ -13,16 +13,32 @@
 
 | | Isabelle | Xuefeng |
 |---|---|---|
-| **Écrans** | Accueil, Lire (caméra), Confirmation, Historique | **Mes médicaments** (liste des médicaments enregistrés, reliée à la base) |
+| **Écrans** | Accueil, Lire (caméra), Confirmation ; Historique après la démo du 9 déc. | **Mes médicaments** (liste des médicaments enregistrés, reliée à la base) |
 | **ViewModels** | `AccueilViewModel`, `LireViewModel`, `HistoriqueViewModel` | `MesMedicamentsViewModel` |
-| **Caméra et lecture** | CameraX, ML Kit (texte + code-barres), extraction DIN/NPN | Jeu de photos de test et résultats attendus |
-| **Données** | Utilise le repository | Entités Room, DAO, `AppDatabase`, client Retrofit DPD, repository, cache hors ligne, règle de concordance |
+| **Caméra et lecture** | CameraX, ML Kit texte, extraction et vote du DIN ; code-barres et NPN reportés | Jeu de photos de test et résultats attendus |
+| **Données** | Utilise le repository | Entités Room, DAO, `AppDatabase`, client Retrofit DPD, repository, règle de concordance ; cache hors ligne après la démo |
 | **Voix** | TextToSpeech, `preparerPourVoix()`, choix de la langue | Cas de test vocaux |
 | **Conception** | Fournit les noms exacts des classes et méthodes | Maquettes, diagramme entité-relation, diagramme de classes UML |
 | **Documentation** | Notes techniques dans les PR | README, journal des défis, rapports |
 | **Tests sur appareil** | **Samsung Galaxy S25 Ultra (One UI)** | **Google Pixel 10 (Android natif)** |
 
 Si Xuefeng manque de temps, l'écran « Mes médicaments » revient à Isabelle.
+
+### Périmètre révisé autour de la démo du 9 déc.
+
+La démo doit montrer le parcours minimal complet :
+
+```text
+Pointer un pot → trouver le DIN → identifier le produit via l'API Santé Canada
+→ lire le résultat à voix haute → enregistrer dans « Mes médicaments »
+```
+
+| Période | Priorité |
+|---|---|
+| Avant le 9 déc. | D'abord le chemin cœur : caméra/DIN, `identifier()`, enregistrement d'un médicament et d'une lecture, confirmation et voix. La répétition a lieu le 8 déc. |
+| Entre le 10 et le 15 déc. | Cache hors ligne, Historique, photo fixe, saisie manuelle du numéro, tests complémentaires, diagrammes PNG, journal des défis, rapport et vidéo. |
+
+**Reporté en amélioration future :** rappels et prises de médicaments (`WorkManager`), code-barres, produits naturels NPN, favoris et filtres de l'historique. Ces éléments pourront être présentés dans le rapport comme évolutions possibles, mais ils ne bloquent pas la démo du 9 déc.
 
 ---
 
@@ -32,7 +48,7 @@ Si Xuefeng manque de temps, l'écran « Mes médicaments » revient à Isabelle.
 |---|---|---|
 | Navigation (`ui/navigation/`) | Isabelle | Xuefeng demande l'ajout d'une route dans sa PR ou par un message |
 | Thème Compose (`ui/theme/`) | Isabelle | Lecture seule |
-| Composants communs (`ui/composants/` : gros bouton, carte, liste accessible) | Isabelle | Xuefeng les **utilise** dans « Mes médicaments » ; pour un nouveau composant, elle le demande |
+| Composants communs (`ui/composants/` : gros bouton, carte, liste accessible) | Isabelle | Xuefeng les **utilise** dans « Mes médicaments » ; les cartes reçoivent des textes simples (`nom`, `posologie`), et la conversion depuis l'entité `Medicament` reste dans l'écran ou le ViewModel de Xuefeng ; pour un nouveau composant, elle le demande |
 | `AppDatabase`, migrations | Xuefeng | Lecture seule |
 | `AppContainer` (création du repository et de l'API) | Xuefeng | Lecture seule |
 | `docs/contrat.md` (section 3 ci-dessous) | Les deux | Toute modification passe par une PR **approuvée par l'autre** |
@@ -106,14 +122,14 @@ data class IngredientReference(
     foreignKeys = [ForeignKey(entity = ProduitReference::class,
         parentColumns = ["id"], childColumns = ["produitId"],
         onDelete = ForeignKey.RESTRICT)],                   // PAS de cascade : effacer le cache ne doit jamais
-    indices = [Index(value = ["codeBarres"], unique = true), Index("produitId")]   // supprimer un médicament personnel
+    indices = [Index("produitId")]   // index codeBarres réservé à l'amélioration future
 )
 data class Medicament(                                       // le médicament PERSONNEL de l'utilisateur
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val produitId: Long,
     val nomAffiche: String,                                  // "Dexilant 30 mg"
     val posologie: String,                                   // confirmée par l'utilisateur
-    val codeBarres: String?,                                 // UPC ou code de pharmacie, associé en S3
+    val codeBarres: String?,                                 // amélioration future : association code-barres hors périmètre de la démo
     val dateAjout: Long,
     val actif: Boolean = true
 )
@@ -130,7 +146,7 @@ data class Lecture(
     val langue: String,                                      // "fr" ou "en"
     val categorieId: Long,
     val medicamentId: Long?,                                 // null si ce n'est pas un médicament reconnu
-    val favori: Boolean = false
+    val favori: Boolean = false                              // amélioration future : favoris hors périmètre de la démo
 )
 ```
 
@@ -139,7 +155,7 @@ data class Lecture(
 - `ProduitReference` → `Medicament` : **RESTRICT**. Un nettoyage du cache ne supprime que les produits qui ne sont liés à aucun médicament.
 - `Medicament` → `Lecture` : `SET_NULL` (la lecture reste dans l'historique).
 
-Les tables `Rappel` et `Prise` arrivent en semaine 4.
+Les tables `Rappel` et `Prise`, ainsi que les rappels WorkManager et l'enregistrement des prises, restent une amélioration future après la remise S3.
 
 ### 3.3 Résultat d'identification et gestion des erreurs
 
@@ -158,7 +174,7 @@ sealed class ResultatIdentification {
     data class NonConcordant(val produit: ProduitReference) : ResultatIdentification()
     data object HorsLigneSansCache : ResultatIdentification()                  // pas d'Internet, jamais vu
     data class ErreurReseau(val message: String) : ResultatIdentification()    // délai dépassé, HTTP 500…
-    data object ProduitNaturelNonPrisEnCharge : ResultatIdentification()       // NPN, avant la S5
+    data object ProduitNaturelNonPrisEnCharge : ResultatIdentification()       // NPN : repli conservé, parcours complet futur
 }
 ```
 
@@ -187,7 +203,7 @@ Délai réseau maximal : **10 secondes** (réglé dans le client OkHttp).
 | Produit trouvé, mais **ingrédients introuvables** (liste vide de `activeingredient`) | Concordance vérifiée sur le **nom de marque seulement** : `Identifie` si le nom concorde, sinon `NonConcordant` |
 | Produit trouvé, nom et ingrédient absents du texte lu | `NonConcordant` |
 | Concentration lue différente de celle de l'API | `NonConcordant` |
-| Numéro de type NPN | `ProduitNaturelNonPrisEnCharge` (« non pris en charge en v1 ») ; client LNHPD en S5 si le temps le permet |
+| Numéro de type NPN | `ProduitNaturelNonPrisEnCharge` (« non pris en charge en v1 ») ; le parcours NPN complet est reporté en amélioration future, hors démo du 9 déc. |
 
 ### 3.4 Signatures
 
@@ -204,20 +220,19 @@ interface SanteCanadaApi {
 
 // data/repository — Xuefeng
 class LisMoiRepository {
+    // Périmètre de la démo du 9 déc.
     // Identification : le texte lu sert à vérifier la concordance (nom, ingrédient, concentration)
     suspend fun identifier(numero: NumeroTrouve, texteLu: String): ResultatIdentification
-
-    // Médicaments
     fun medicaments(): Flow<List<Medicament>>
     suspend fun enregistrerMedicament(medicament: Medicament): Long
+    fun lectures(): Flow<List<Lecture>>
+    suspend fun ajouterLecture(lecture: Lecture): Long
+
+    // Améliorations futures : code-barres, favoris et filtres de l'historique
     suspend fun medicamentParCodeBarres(code: String): Medicament?
     suspend fun associerCodeBarres(medicamentId: Long, code: String)
-
-    // Historique
-    fun lectures(): Flow<List<Lecture>>
     fun lecturesFavorites(): Flow<List<Lecture>>
     fun lecturesParCategorie(categorieId: Long): Flow<List<Lecture>>
-    suspend fun ajouterLecture(lecture: Lecture): Long
     suspend fun basculerFavori(lectureId: Long)
     fun categories(): Flow<List<Categorie>>
 }
@@ -312,14 +327,16 @@ app/src/main/java/com/lismoica/
 
 | Scénario | Samsung S25 Ultra | Pixel 10 |
 |---|---|---|
-| Lancer l'app, permission caméra | | |
-| Scanner Dexilant (DIN en direct) | | |
+| **Démo :** lancer l'app, permission caméra | | |
+| **Démo :** scanner Dexilant, DIN identifié par l'API | | |
+| **Démo :** confirmation du médicament et lecture vocale | | |
+| **Démo :** enregistrer le médicament et la lecture, afficher « Mes médicaments » | | |
 | Scanner un pot rond d'ordonnance (en tournant) | | |
 | Lampe automatique / bouton | | |
 | Lecture vocale des 8 phrases de test | | |
-| Mode avion : produit en cache / jamais vu | | |
-| Historique et favoris | | |
-| Mes médicaments | | |
+| Mode avion : produit en cache / jamais vu (après ajout du cache) | | |
+| Historique, photo fixe et saisie manuelle du numéro (après le 9 déc.) | | |
+| Favoris et filtres par catégorie (amélioration future) | | |
 | Particularités du système (Auto Blocker, antivirus, voix par défaut…) | | |
 
 ---
@@ -328,59 +345,49 @@ app/src/main/java/com/lismoica/
 
 ### Semaine 1 — Fondations (26 nov. au 2 déc.)
 
-**Objectif : une app qui démarre, avec ses écrans, sa base de données et un appel à l'API qui fonctionne.**
+**Objectif atteint :** contrat, maquettes, diagrammes, squelette Compose et navigation en place dans `main`. La PR du thème accessible et des composants communs est relue puis fusionnée avant les branches de fonctionnalités.
 
 | Tâche | Qui | Livrable |
 |---|---|---|
 | Valider ensemble le contrat (section 3) et le mettre dans `docs/contrat.md` | Les deux | PR approuvée par les deux |
-| Créer le projet Android (réglages section 4) dans `app/` | Isabelle | Projet qui compile sur les deux téléphones |
-| Navigation + écrans vides : Accueil, Lire, Historique, Mes médicaments | Isabelle | Navigation fonctionnelle |
+| Créer le projet Android et la navigation entre les cinq écrans | Isabelle | Projet qui compile sur les deux téléphones |
 | Thème accessible et composants communs (gros bouton, carte, liste) | Isabelle | `ui/theme/`, `ui/composants/` |
-| Maquettes des 5 écrans dans draw.io | Xuefeng | `docs/maquettes/` (`.drawio` + export `.png`) |
-| Diagramme entité-relation | Xuefeng | `docs/uml/` (`.drawio` + `.png`) |
-| Entités Room, DAO, `AppDatabase`, catégories par défaut | Xuefeng | Base créée au démarrage + tests de DAO |
-| Client Retrofit DPD, test avec **les 3 DIN valides** (00821772, 02354950, 00605778) et **le DIN mal lu** (00321772 → liste vide) | Xuefeng | Résultats dans Logcat |
-| `AppContainer` | Xuefeng | Repository accessible aux ViewModels |
+| Maquettes des 5 écrans, ER et diagrammes de classes | Xuefeng | `docs/maquettes/`, `docs/uml/` |
 
-### Semaine 2 — Caméra et identification (3 au 9 déc.)
+### Semaine 2 — Parcours de démonstration (3 au 9 déc.)
 
-**Objectif : on pointe un pot, l'app trouve le DIN et dit le nom du médicament.**
+**Objectif :** la démo complète du 9 déc. fonctionne : caméra/DIN → API Santé Canada → confirmation et voix → enregistrement dans « Mes médicaments ». Répétition ensemble le 8 déc.
 
 | Tâche | Qui | Livrable |
 |---|---|---|
-| Écran Lire : CameraX, permission, bouton lampe | Isabelle | Aperçu caméra |
-| Analyse ML Kit en direct : texte + code-barres | Isabelle | Texte et code lus dans Logcat |
-| `extraireNumeros()`, `normaliser()` + tests unitaires | Isabelle | Tests verts |
-| Vote sur 3 images avant d'accepter un numéro | Isabelle | Numéro stable |
-| Si aucun numéro après **15 secondes** : message vocal + bouton **« Saisir le numéro »** | Isabelle | Saisie manuelle |
-| Bouton **« Prendre une photo »** (photo fixe) pour le petit texte | Isabelle | Analyse d'une photo pleine résolution |
-| `identifier()` : API, ingrédients, concordance, tous les cas de `ResultatIdentification` + tests avec faux DAO/API | Xuefeng | Tests verts |
-| Cache `ProduitReference` + `IngredientReference` (2e scan sans Internet) | Xuefeng | Test en mode avion |
-| Jeu de photos de test et résultats attendus | Xuefeng | `docs/tests/` |
-| Première ligne de la matrice de compatibilité | Les deux | Résultats Samsung + Pixel |
+| Client Retrofit DPD, DTO, `identifier()` et règle de concordance | Xuefeng | Tests avec fausse API et faux DAO ; cas principaux de `ResultatIdentification` |
+| Tables Room nécessaires à la démo, DAO, `AppDatabase`, `AppContainer` | Xuefeng | `enregistrerMedicament()`, `ajouterLecture()` |
+| Écran « Mes médicaments » : liste accessible et état vide | Xuefeng | Écran relié aux `Flow` Room, utilisation des composants communs |
+| Écran Lire : CameraX, permission, analyse du texte, `extraireNumeros()` et `VoteurNumeros` | Isabelle | DIN stable transmis au ViewModel |
+| Écran Confirmation et TextToSpeech | Isabelle | Résultat confirmé puis lu à voix haute |
+| Branchement entre `LireViewModel` et `LisMoiRepository` | Les deux | Parcours complet du pot à l'enregistrement |
+| Première matrice de compatibilité sur Samsung et Pixel | Les deux | Résultats des scénarios de démo |
 
-### Semaine 3 — Voix, enregistrement et historique (10 au 16 déc.)
+La saisie manuelle du numéro et la photo fixe ne sont pas des blocages de la démo ; elles reviennent en semaine 3 si le temps le permet.
 
-**Objectif : l'app lit le résultat à voix haute, l'enregistre et garde l'historique.**
+### Semaine 3 — Finition et remise (10 au 15 déc.)
+
+**Objectif :** compléter les fonctions secondaires, stabiliser l'app, finaliser la documentation et la vidéo.
 
 | Tâche | Qui | Livrable |
 |---|---|---|
-| TextToSpeech + `preparerPourVoix()` + tests unitaires | Isabelle | Les 8 phrases lues correctement |
-| Détection de la langue (ML Kit Language ID) : voix anglaise pour une étiquette en anglais | Isabelle | « TAKE 1 CAPSULE ONCE DAILY » bien prononcé |
-| Écran Confirmation : « C'est ton Dexilant 30 mg ? » Oui / Non, posologie à confirmer | Isabelle | Écran |
-| Écran Historique : liste, réécoute, favoris, filtre par catégorie | Isabelle | Écran relié aux `Flow` |
-| Enregistrement d'un médicament et association du code-barres | Xuefeng | `enregistrerMedicament()`, `associerCodeBarres()` |
-| Reconnaissance rapide par code-barres déjà associé | Isabelle (scan) + Xuefeng (requête) | Pot reconnu sans OCR |
-| **Écran Mes médicaments** : liste, détail, désactiver un médicament | Xuefeng | Écran relié à la base |
-| Matrice de compatibilité complétée | Les deux | `docs/tests/compatibilite.md` |
-| Journal des défis à jour | Xuefeng | `docs/journal-defis.md` |
-| Vidéo de mi-parcours | Les deux | Voir ci-dessous |
+| Cache hors ligne : `ProduitReference`, `IngredientReference` et rafraîchissement après 30 jours | Xuefeng | Scan répété ou mode avion sans reproposer l'API |
+| Diagrammes PNG, journal des défis et partie du rapport | Xuefeng | Documents prêts pour la remise |
+| Écran Historique et réécoute d'une lecture | Isabelle | Liste des lectures reliée aux `Flow` |
+| Photo fixe et saisie manuelle du numéro | Isabelle | Solutions de repli quand la caméra ne lit pas l'étiquette |
+| Tests complémentaires et matrice de compatibilité complétée | Les deux | `docs/tests/compatibilite.md` |
+| Vidéo de démonstration et rapport final | Les deux | Remise avant le 15 déc. |
 
-### Vidéo de mi-parcours (fin de la S3)
+### Vidéo de démonstration (fin de la S3)
 
-- **Durée :** 2 à 3 minutes, enregistrée **ensemble**, en classe ou en appel vidéo.
+- **Durée :** conforme aux consignes du cours ; scénario enregistré ensemble, en classe ou en appel vidéo.
 - **Enregistrement :** enregistreur d'écran du Samsung (Isabelle) ; Xuefeng filme le pot en même temps avec le Pixel pour montrer le geste.
-- **Scénario :** Accueil → Lire → scan du Dexilant → confirmation vocale → enregistrement → Historique (Isabelle présente) → Mes médicaments (Xuefeng présente) → 2e scan en mode avion grâce au cache.
+- **Scénario principal :** Accueil → Lire → scan du Dexilant → identification → confirmation vocale → enregistrement → « Mes médicaments ». Le Historique, le cache hors ligne, la photo fixe et la saisie manuelle sont ajoutés si la version finale les inclut.
 
 ---
 
@@ -391,13 +398,17 @@ app/src/main/java/com/lismoica/
 2. Quels défis noter dans le journal ? Quelles différences entre Samsung et Pixel ?
 3. Quelque chose bloque ? On réajuste la semaine suivante.
 
-**Filet de sécurité :** si la S2 prend du retard, on reporte le vote sur 3 images, la photo fixe et le cache hors ligne, mais jamais le cœur : **caméra → numéro → API → voix**.
+**Filet de sécurité :** si la S2 prend du retard, on reporte d'abord le cache hors ligne, l'Historique, la photo fixe et la saisie manuelle, mais jamais le cœur : **caméra/DIN → API → confirmation → voix → enregistrement**.
 
-## 8. Après la semaine 3 (rappel)
+## 8. Améliorations futures (rappel)
 
-- **S4 :** tables `Rappel` et `Prise`, rappels WorkManager, bouton « Pris », avertissement de double dose → **version de base complète**
-- **S5 :** accessibilité TalkBack ; client LNHPD et suppléments si le temps le permet
-- **S6 :** tests, correctifs, vidéo de démonstration, présentation
+Les éléments suivants ne sont pas comptés dans la démo du 9 déc. ni dans la remise minimale du 15 déc. ; ils seront présentés comme évolutions possibles du produit :
+
+- Tables `Rappel` et `Prise`, rappels WorkManager, bouton « Pris » et avertissement de double dose.
+- Reconnaissance et association du code-barres UPC/pharmacie.
+- Parcours complet des produits naturels NPN (client LNHPD et suppléments).
+- Favoris et filtres de l'historique par catégorie.
+- Accessibilité TalkBack approfondie et tests complémentaires après la remise.
 
 ---
 
@@ -416,9 +427,9 @@ app/src/main/java/com/lismoica/
 | 9 | Rôle de Xuefeng | Confirmé : couche de données complète + écran Mes médicaments |
 | 10 | ViewModels et composants communs | ViewModel par propriétaire d'écran ; composants communs à Isabelle (section 2) |
 | 11 | Tests unitaires | Section 5 |
-| 12 | Code-barres et historique | Colonne `Medicament.codeBarres` (unique) ; méthodes du repository en 3.4 |
-| 13 | Cas limites | Tableau 3.3 + saisie manuelle et photo fixe (S2) + voix anglaise (S3) |
-| 14 | Chemin NPN | Reconnu par `extraireNumeros()` ; `ProduitNaturelNonPrisEnCharge` jusqu'à la S5 |
+| 12 | Code-barres et historique | Révisé le 2 déc. : colonne `codeBarres`, favoris et filtres restent des améliorations futures ; les méthodes correspondantes sont marquées hors périmètre de la démo |
+| 13 | Cas limites | Tableau 3.3 ; saisie manuelle et photo fixe sont reportées en S3 si le temps le permet ; la voix anglaise reste un objectif de finition |
+| 14 | Chemin NPN | `ProduitNaturelNonPrisEnCharge` peut être conservé comme état de repli, mais le parcours NPN complet est reporté en amélioration future |
 | 15 | Vidéo de mi-parcours | Section 6 |
 | 16 | Format des maquettes | draw.io (`.drawio` + `.png`) |
 | 17 | SDK et versions | Section 4 |

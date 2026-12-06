@@ -40,7 +40,7 @@ erDiagram
         Long produitId FK
         String nomAffiche
         String posologie "confirmée par l'utilisateur"
-        String codeBarres "UK, nullable"
+        String codeBarres "amélioration future, nullable"
         Long dateAjout
         Boolean actif "par défaut true"
     }
@@ -53,7 +53,7 @@ erDiagram
         String langue "fr ou en"
         Long categorieId FK
         Long medicamentId FK "nullable"
-        Boolean favori "par défaut false"
+        Boolean favori "amélioration future, par défaut false"
     }
 ```
 
@@ -69,7 +69,7 @@ erDiagram
 ## Index uniques
 
 - `ProduitReference(type, numero)` : index composé ; un DIN et un NPN portant les mêmes 8 chiffres restent deux produits distincts.
-- `Medicament.codeBarres` : plusieurs `null` autorisés.
+- `Medicament.codeBarres` : réservé à l'amélioration future du code-barres ; plusieurs `null` autorisés.
 - `Categorie.nom`.
 
 ## DAO
@@ -83,4 +83,4 @@ erDiagram
 
 Catégories par défaut créées au premier démarrage par un `RoomDatabase.Callback` : `Médicament`, `Courrier`, `Menu`, `Autre`.
 
-Les tables `Rappel` et `Prise` arrivent en semaine 4.
+Les tables `Rappel` et `Prise`, les rappels WorkManager et l'enregistrement des prises restent une amélioration future après la remise S3.
