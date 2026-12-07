@@ -9,4 +9,6 @@ object Routes {
     const val CONFIRMATION = "confirmation"
     const val HISTORIQUE = "historique"
     const val MEDICAMENTS = "medicaments"
+
+    const val SAISIE = "saisie"
 }
