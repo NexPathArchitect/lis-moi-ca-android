@@ -11,7 +11,7 @@ import kotlin.math.abs
  */
 internal object Concordance {
 
-    private val REGEX_DOSE = Regex("(\\d+(?:\\.\\d+)?)\\s*(UI|MCG|MG|G|ML)?")
+    private val REGEX_DOSE = Regex("(\\d+(?:\\.\\d+)?)\\s*(UI|MCG|MG|G|ML)?\\b")
 
     fun estConcordant(
         texteLu: String,
@@ -60,9 +60,9 @@ internal object Concordance {
         }
         if (ingredientsDosage.isEmpty()) return true
 
-        return dosesLues.all { dose ->
+        return dosesLues.any { dose ->
             ingredientsDosage.any { ing ->
-                val memeUnite = dose.unite == normaliser(ing.unite)
+                val memeUnite = dose.unite == normaliser("1 ${ing.unite}").substringAfter(" ")
                 memeUnite && abs(dose.nombre - ing.concentration!!) <= 0.01
             }
         }

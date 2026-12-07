@@ -19,13 +19,17 @@ class ConcordanceTest {
         dateMaj = 1_700_000_000_000,
     )
 
-    private fun ingredient(nom: String) = IngredientReference(
+    private fun ingredient(
+        nom: String,
+        concentration: Double = 30.0,
+        unite: String = "mg",
+    ) = IngredientReference(
         id = 1,
         produitId = 1,
         nom = nom,
-        concentrationTexte = "30",
-        concentration = 30.0,
-        unite = "mg",
+        concentrationTexte = concentration.toString(),
+        concentration = concentration,
+        unite = unite,
     )
 
     @Test
@@ -69,6 +73,56 @@ class ConcordanceTest {
             "Autre médicament",
             produit("Tylenol"),
             listOf(ingredient("Acétaminophène")),
+        )
+        assertFalse(estConcordant)
+    }
+
+    @Test
+    fun `unite UI accepte l unite Unite de l API`() {
+        val estConcordant = Concordance.estConcordant(
+            "D-Tabs 10000 UI",
+            produit("D-Tabs"),
+            listOf(ingredient("Vitamine D", 10000.0, "Unité")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `compte de gélules n est pas confondu avec une dose`() {
+        val estConcordant = Concordance.estConcordant(
+            "Dexilant dexlansoprazole 30 mg 60 gélules",
+            produit("Dexilant"),
+            listOf(ingredient("Dexlansoprazole")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `dose du mode d emploi ne rend pas le produit non concordant`() {
+        val estConcordant = Concordance.estConcordant(
+            "Acétaminophène 500 mg Ne pas dépasser 4000 mg",
+            produit("Acétaminophène"),
+            listOf(ingredient("Acétaminophène", 500.0, "mg")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `texte D-Tabs ne correspond pas au produit Dexilant`() {
+        val estConcordant = Concordance.estConcordant(
+            "D-Tabs 10000 UI",
+            produit("Dexilant"),
+            listOf(ingredient("Dexlansoprazole", 30.0, "mg")),
+        )
+        assertFalse(estConcordant)
+    }
+
+    @Test
+    fun `concentration 60 mg ne concorde pas avec 30 mg`() {
+        val estConcordant = Concordance.estConcordant(
+            "Dexilant 60 mg",
+            produit("Dexilant"),
+            listOf(ingredient("Dexlansoprazole")),
         )
         assertFalse(estConcordant)
     }

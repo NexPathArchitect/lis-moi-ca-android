@@ -91,6 +91,22 @@ class LisMoiRepositoryTest {
     }
 
     @Test
+    fun `hors ligne sans cache quand les ingredients sont introuvables`() = runTest {
+        val api = FausseApi(
+            produits = listOf(ProduitDpd(123456, "02354950", "Dexilant", "Takeda")),
+            ingredientException = UnknownHostException("Pas de réseau"),
+        )
+        val repository = repository(api)
+
+        val resultat = repository.identifier(
+            NumeroTrouve("02354950", TypeNumero.DIN),
+            "Dexilant",
+        )
+
+        assertEquals(ResultatIdentification.HorsLigneSansCache, resultat)
+    }
+
+    @Test
     fun `erreur réseau en cas de dépassement du délai`() = runTest {
         val api = FausseApi(produitException = SocketTimeoutException("Délai dépassé"))
         val repository = repository(api)

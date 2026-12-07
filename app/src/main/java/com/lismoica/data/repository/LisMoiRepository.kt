@@ -14,6 +14,7 @@ import com.lismoica.data.remote.ProduitDpd
 import com.lismoica.data.remote.SanteCanadaApi
 import com.lismoica.model.NumeroTrouve
 import com.lismoica.model.TypeNumero
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import retrofit2.HttpException
 import java.io.IOException
@@ -48,6 +49,8 @@ class LisMoiRepository(
 
         val produits = try {
             api.chercherParDin(numero.numero)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             return classifier(e)
         }
@@ -59,8 +62,10 @@ class LisMoiRepository(
         val produitDto = produits.first()
         val ingredientsDto = try {
             api.ingredients(produitDto.drugCode)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            return ResultatIdentification.ErreurReseau(e.message ?: "Erreur lors du chargement des ingrédients")
+            return classifier(e)
         }
 
         val produit = sauvegarderProduit(produitDto, numero.type)
