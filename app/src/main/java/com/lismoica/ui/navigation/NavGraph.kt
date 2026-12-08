@@ -50,7 +50,10 @@ fun NavGraph(
         composable(Routes.LIRE) {
             LireEcran(
                 viewModel = lireViewModel,
-                onNumeroTrouve = { navController.navigate(Routes.CONFIRMATION) },
+                onNumeroTrouve = {
+                    lireViewModel.continuer() // identifie avec tout le texte lu en tournant le pot
+                    navController.navigate(Routes.CONFIRMATION)
+                },
                 onSaisieManuelle = { navController.navigate(Routes.SAISIE) },
                 onRetour = { navController.popBackStack() }
             )

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.lismoica.camera.DetecteurObscurite
 import com.lismoica.data.repository.LisMoiRepository
 import com.lismoica.data.repository.ResultatIdentification
+import com.lismoica.lecture.MemoireTexte
 import com.lismoica.lecture.VoteurNumeros
 import com.lismoica.lecture.extraireNumeros
 import com.lismoica.lecture.preparerPourVoix
@@ -24,7 +25,7 @@ enum class EtatEnregistrement { AUCUN, EN_COURS, FAIT, ECHEC }
 /** État de la lecture, partagé entre Lire, Saisie et Confirmation. */
 data class EtatLecture(
     val numeroConfirme: NumeroTrouve? = null,
-    // Fragments lus en tournant le pot ; passés à identifier() pour la concordance
+    // Lignes lues en tournant le pot ; passées à identifier() pour la concordance
     val texteLu: String = "",
     // true si le numéro a été tapé à la main : texteLu vide, pas de concordance
     val saisieManuelle: Boolean = false,
@@ -43,7 +44,7 @@ class LireViewModel(
 ) : ViewModel() {
 
     private val voteur = VoteurNumeros()
-    private val fragments = ArrayDeque<String>()
+    private val memoire = MemoireTexte()
     private var travailIdentification: Job? = null
 
     private val _etat = MutableStateFlow(EtatLecture())
@@ -56,21 +57,26 @@ class LireViewModel(
     val lampeAllumee: StateFlow<Boolean> = _lampeAllumee.asStateFlow()
 
     fun surTexteLu(texte: String) {
-        if (_etat.value.numeroConfirme != null) return // numéro déjà confirmé : on ne change plus
-        if (texte.isNotBlank()) {
-            fragments.addLast(texte)
-            if (fragments.size > MAX_FRAGMENTS) fragments.removeFirst()
-        }
+        // On garde tout le texte lu, même après le numéro : sur un pot de pharmacie,
+        // le nom est souvent sur une autre face que le DIN.
+        memoire.ajouter(texte)
+        if (_etat.value.numeroConfirme != null) return // numéro déjà confirmé : le vote s'arrête
         voteur.ajouter(extraireNumeros(texte))
         val numero = voteur.numeroConfirme() ?: return
-        _etat.value = EtatLecture(numero, fragments.joinToString("\n"))
-        lancerIdentification() // on interroge Santé Canada pendant que l'utilisateur appuie sur Continuer
+        _etat.value = EtatLecture(numero, memoire.texte())
+    }
+
+    /** Bouton « Continuer » de l'écran Lire : identifie avec tout le texte lu jusque-là. */
+    fun continuer() {
+        val numero = _etat.value.numeroConfirme ?: return
+        _etat.value = EtatLecture(numero, memoire.texte())
+        lancerIdentification()
     }
 
     /** Numéro tapé à la main (écran Saisie). */
     fun saisirNumero(numero: NumeroTrouve) {
         voteur.reinitialiser()
-        fragments.clear()
+        memoire.vider()
         _etat.value = EtatLecture(numeroConfirme = numero, saisieManuelle = true)
         lancerIdentification()
     }
@@ -150,12 +156,8 @@ class LireViewModel(
     fun relire() {
         travailIdentification?.cancel()
         voteur.reinitialiser()
-        fragments.clear()
+        memoire.vider()
         _etat.value = EtatLecture()
-    }
-
-    private companion object {
-        const val MAX_FRAGMENTS = 10
     }
 
     /** Fabrique : le Repository vient de AppContainer (injection manuelle). */
