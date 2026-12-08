@@ -4,7 +4,7 @@
 
 **Lis-moi ça** is an Android app that helps older adults and their caregivers read medicine labels. It reads the label with the camera, extracts the DIN/NPN number, queries the Health Canada Drug Product Database (DPD), speaks the product name, ingredients and dose, and saves the recognized medicine and reading record.
 
-**Team:** Isabelle Easton · Xuefeng Hu
+**Team:** Doris Isabelle Easton · Xuefeng Hu
 
 ## What the app does
 

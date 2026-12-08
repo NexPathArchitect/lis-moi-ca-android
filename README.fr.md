@@ -4,7 +4,7 @@
 
 **Lis-moi ça** est une application Android qui aide les aînés et leurs aidants à lire les étiquettes de médicaments. Elle lit l'étiquette avec la caméra, extrait le numéro DIN/NPN, interroge l'API de la Base de données sur les produits pharmaceutiques (DPD) de Santé Canada, annonce le nom du produit, les ingrédients et la dose, puis enregistre le médicament et la lecture dans la base locale Room.
 
-**Équipe :** Isabelle Easton · Xuefeng Hu
+**Équipe :** Doris Isabelle Easton · Xuefeng Hu
 
 ## Ce que fait l'application
 

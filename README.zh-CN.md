@@ -4,7 +4,7 @@
 
 **Lis-moi ça** 是一个 Android 应用，帮助视力不佳的老年人和家属读取药品标签。应用通过相机识别标签，提取 DIN/NPN 编号，查询加拿大卫生部 DPD 药品数据库，朗读产品名、成分和剂量，并把识别出的药品和朗读记录保存到本地 Room 数据库。
 
-**团队：** Isabelle Easton · Xuefeng Hu
+**团队：** Doris Isabelle Easton · Xuefeng Hu
 
 ## 应用能做什么
 
