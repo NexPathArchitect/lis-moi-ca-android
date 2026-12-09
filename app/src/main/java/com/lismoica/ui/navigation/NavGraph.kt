@@ -2,11 +2,13 @@ package com.lismoica.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.lismoica.LisMoiApplication
 import com.lismoica.ui.accueil.AccueilEcran
 import com.lismoica.ui.historique.HistoriqueEcran
 import com.lismoica.ui.lire.ConfirmationEcran
@@ -24,8 +26,12 @@ import com.lismoica.ui.medicaments.MesMedicamentsEcran
 fun NavGraph(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
-    lireViewModel: LireViewModel = viewModel()
 ) {
+    val application = LocalContext.current.applicationContext as LisMoiApplication
+    val lireViewModel: LireViewModel = viewModel(
+        factory = LireViewModel.Factory(application.container.repository),
+    )
+
     NavHost(
         navController = navController,
         startDestination = Routes.ACCUEIL,
@@ -44,7 +50,10 @@ fun NavGraph(
         composable(Routes.LIRE) {
             LireEcran(
                 viewModel = lireViewModel,
-                onNumeroTrouve = { navController.navigate(Routes.CONFIRMATION) },
+                onNumeroTrouve = {
+                    lireViewModel.continuer() // identifie avec tout le texte lu en tournant le pot
+                    navController.navigate(Routes.CONFIRMATION)
+                },
                 onSaisieManuelle = { navController.navigate(Routes.SAISIE) },
                 onRetour = { navController.popBackStack() }
             )
@@ -66,7 +75,11 @@ fun NavGraph(
                     lireViewModel.relire()
                     navController.popBackStack() // retour à la caméra
                 },
-                onAccueil = { navController.popBackStack(Routes.ACCUEIL, inclusive = false) }
+                onAccueil = { navController.popBackStack(Routes.ACCUEIL, inclusive = false) },
+                onMesMedicaments = {
+                    // Retour depuis Mes médicaments → Accueil
+                    navController.navigate(Routes.MEDICAMENTS) { popUpTo(Routes.ACCUEIL) }
+                }
             )
         }
         composable(Routes.HISTORIQUE) {

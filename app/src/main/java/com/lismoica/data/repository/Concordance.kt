@@ -11,6 +11,21 @@ import kotlin.math.abs
  */
 internal object Concordance {
 
+    private val SEPARATEURS = Regex("[\\s\\-/,.:;()]+")
+
+    // Sels et formes chimiques souvent absents des étiquettes de pharmacie
+    private val SELS = setOf(
+        "CHLORHYDRATE", "HYDROCHLORIDE", "SODIQUE", "SODIUM", "POTASSIQUE", "POTASSIUM",
+        "CALCIQUE", "MAGNESIEN", "MALEATE", "SUCCINATE", "TARTRATE", "CITRATE", "SULFATE",
+        "BESYLATE", "MESYLATE", "FUMARATE", "HYDRATE", "MONOHYDRATE", "DIHYDRATE", "TRIHYDRATE",
+    )
+
+    /** Mots de 5 lettres ou plus, sans les sels ; s'il n'en reste aucun, on garde tous les mots longs. */
+    private fun motsImportants(nom: String): List<String> {
+        val mots = normaliser(nom).split(SEPARATEURS).filter { it.length >= 5 }
+        return mots.filter { it !in SELS }.ifEmpty { mots }
+    }
+
     private val REGEX_DOSE = Regex("(\\d+(?:\\.\\d+)?)\\s*(UI|MCG|MG|G|ML)?\\b")
 
     fun estConcordant(
@@ -22,20 +37,21 @@ internal object Concordance {
         if (texteLu.isBlank()) return true
 
         val texteNormalise = normaliser(texteLu)
-        val motsLus = texteNormalise.split(Regex("\\s+")).filter { it.isNotBlank() }
+        // Mots lus aussi découpés aux traits d'union : « AURO-METFORMIN » → AURO, METFORMIN
+        val motsLus = texteNormalise.split(SEPARATEURS).filter { it.isNotBlank() }
 
+        // Ingrédient : un mot important du nom suffit. L'étiquette de pharmacie omet souvent
+        // le sel (« METFORMINE 500 MG » pour « CHLORHYDRATE DE METFORMINE »).
         val ingredientTrouve = ingredients.any { ing ->
-            val nomNormalise = normaliser(ing.nom)
-            nomNormalise.isNotBlank() && nomNormalise in texteNormalise
+            motsImportants(ing.nom).any { mot -> motsLus.any { motLu -> proche(mot, motLu) } }
         }
 
-        val motsMarque = produit.nomOfficiel
-            .split(Regex("\\s+"))
-            .map { normaliser(it) }
+        val motsMarque = normaliser(produit.nomOfficiel)
+            .split(SEPARATEURS)
             .filter { it.length >= 4 }
 
         val marqueTrouvee = motsMarque.any { motMarque ->
-            motsLus.any { motLu -> distance(motMarque, motLu) <= 2 }
+            motsLus.any { motLu -> proche(motMarque, motLu) }
         }
 
         if (!ingredientTrouve && !marqueTrouvee) return false
@@ -66,6 +82,23 @@ internal object Concordance {
                 memeUnite && abs(dose.nombre - ing.concentration!!) <= 0.01
             }
         }
+    }
+
+    /**
+     * Deux mots sont proches si l'OCR a fait peu d'erreurs, selon la longueur du mot attendu :
+     * 4 lettres ou moins → exact (« TABS » ne doit pas accepter « TAS » ou « TOUR ») ;
+     * 5 à 7 lettres → 1 erreur ; 8 lettres ou plus → 1 erreur par 4 lettres
+     * (« INUAPAMIUE » lu pour « INDAPAMIDE » : 2 erreurs sur 10 lettres).
+     * La mémoire garde des centaines de lignes bruitées : une tolérance trop large trouverait
+     * toujours un mot « proche » par hasard.
+     */
+    internal fun proche(attendu: String, lu: String): Boolean {
+        val tolerance = when {
+            attendu.length <= 4 -> 0
+            attendu.length <= 7 -> 1
+            else -> attendu.length / 4
+        }
+        return abs(attendu.length - lu.length) <= tolerance && distance(attendu, lu) <= tolerance
     }
 
     internal fun distance(a: String, b: String): Int {

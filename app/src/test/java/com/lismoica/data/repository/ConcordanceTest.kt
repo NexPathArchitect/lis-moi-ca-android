@@ -126,4 +126,65 @@ class ConcordanceTest {
         )
         assertFalse(estConcordant)
     }
+
+    @Test
+    fun `etiquette de pharmacie sans le sel de l ingredient`() {
+        // Auro-Metformin : l'étiquette dit « METFORMINE 500MG », l'API « CHLORHYDRATE DE METFORMINE »
+        val estConcordant = Concordance.estConcordant(
+            "METFORMINE 500MG PRENDRE 1 COMPRIMÉ 2 FOIS PAR JOUR",
+            produit("AURO-METFORMIN"),
+            listOf(ingredient("CHLORHYDRATE DE METFORMINE", 500.0, "MG")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `marque avec trait d union lue sans trait d union`() {
+        val estConcordant = Concordance.estConcordant(
+            "AURO METFORMIN 500MG",
+            produit("AURO-METFORMIN"),
+            listOf(ingredient("METFORMIN HYDROCHLORIDE", 500.0, "MG")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `metformine 850 mg ne concorde pas avec 500 mg`() {
+        val estConcordant = Concordance.estConcordant(
+            "METFORMINE 850 MG",
+            produit("AURO-METFORMIN"),
+            listOf(ingredient("CHLORHYDRATE DE METFORMINE", 500.0, "MG")),
+        )
+        assertFalse(estConcordant)
+    }
+
+    @Test
+    fun `nom long lu avec des erreurs de l OCR`() {
+        // Vrai pot Apo-Indapamide : la police de l'étiquette fait lire les D comme des U
+        val estConcordant = Concordance.estConcordant(
+            "INUAPAMIUE 1.25 MG. CO\nPRENDRE 1 COMPRIME 1 FOIS PAR JOUR",
+            produit("APO-INDAPAMIDE"),
+            listOf(ingredient("INDAPAMIDE", 1.25, "MG")),
+        )
+        assertTrue(estConcordant)
+    }
+
+    @Test
+    fun `tolerance selon la longueur du mot`() {
+        assertTrue(Concordance.proche("INDAPAMIDE", "INUAPAMIUE")) // 2 erreurs sur 10 lettres
+        assertTrue(Concordance.proche("DEXILANT", "DEXILANI")) // 1 erreur sur 8 lettres
+        assertFalse(Concordance.proche("TABS", "TAS")) // mot court : exact seulement
+        assertFalse(Concordance.proche("INDAPAMIDE", "PHARMACIE"))
+    }
+
+    @Test
+    fun `texte bruite d Apo-Indapamide ne concorde pas avec D-Tabs`() {
+        // Vrai journal : sans tolérance sur les mots courts, « TABS » trouvait « TAS », « TORS »…
+        val estConcordant = Concordance.estConcordant(
+            "90 APO INDAPAMIUE\n7400 TASCHEREAU\nTAS TORS HAS\nPRENDRE 1 COMPRIME",
+            produit("D-TABS"),
+            listOf(ingredient("VITAMINE D3", 10000.0, "Unité")),
+        )
+        assertFalse(estConcordant)
+    }
 }

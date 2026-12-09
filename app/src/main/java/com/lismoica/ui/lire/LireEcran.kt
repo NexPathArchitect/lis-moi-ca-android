@@ -115,7 +115,7 @@ fun LireEcran(
             return@LaunchedEffect
         }
         if (numero != null) {
-            lecteur.lire("Numéro trouvé. Appuyez sur Continuer.")
+            lecteur.lire("Numéro trouvé. Tournez le pot pour que je lise le nom, puis appuyez sur Continuer.")
         } else {
             lecteur.lire(CONSIGNE)
             while (true) {
