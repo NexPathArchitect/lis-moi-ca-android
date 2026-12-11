@@ -1,6 +1,6 @@
 # Lis-moi ça — Contrat et noms du projet
 
-**Version 1.4 — périmètre démo du 9 déc., révisé le 2 déc.** · Isabelle Easton · Xuefeng Hu
+**Version 1.5 — aligné sur le code de l'écran Lire (PR #11), révisé le 5 déc.** · Isabelle Easton · Xuefeng Hu
 **Référence :** section 3 du [plan de travail S1-S3](plan-travail-s1-s3-lis-moi-ca.md)
 
 Toute modification de ce document passe par une pull request **approuvée par les deux**.
@@ -39,12 +39,12 @@ Racine : **`com.lismoica`**
 | `ui.theme` | Isabelle | Thème accessible |
 | `ui.composants` | Isabelle | Composants communs |
 | `ui.accueil` | Isabelle | Écran Accueil |
-| `ui.lire` | Isabelle | Écrans Lire et Confirmation |
+| `ui.lire` | Isabelle | Écrans Lire, Saisie et Confirmation ; `LireViewModel` |
 | `ui.historique` | Isabelle | Écran Historique |
 | `ui.medicaments` | Xuefeng | Écran Mes médicaments |
-| `camera` | Isabelle | CameraX, analyse ML Kit |
-| `lecture` | Isabelle | Extraction des numéros, préparation pour la voix |
-| `voix` | Isabelle | TextToSpeech |
+| `camera` | Isabelle | CameraX, analyse ML Kit, luminosité (lampe automatique) |
+| `lecture` | Isabelle | Extraction des numéros, vote, saisie manuelle, préparation pour la voix |
+| `voix` | Isabelle | TextToSpeech, guidage vocal |
 | `model` | **Les deux** | Types communs, `normaliser()` |
 | `data.local` | Xuefeng | Entités Room, DAO, base de données |
 | `data.remote` | Xuefeng | Retrofit, DTO de l'API |
@@ -61,10 +61,13 @@ Racine : **`com.lismoica`**
 | `AccueilEcran` | `"accueil"` | `AccueilViewModel` | Isabelle |
 | `LireEcran` | `"lire"` | `LireViewModel` | Isabelle |
 | `ConfirmationEcran` | `"confirmation"` | `LireViewModel` (partagé avec Lire) | Isabelle |
+| `SaisieEcran` | `"saisie"` | `LireViewModel` (partagé avec Lire) | Isabelle |
 | `HistoriqueEcran` | `"historique"` | `HistoriqueViewModel` | Isabelle |
 | `MesMedicamentsEcran` | `"medicaments"` | `MesMedicamentsViewModel` | Xuefeng |
 
-Les routes sont des constantes dans l'objet `Routes` : `Routes.ACCUEIL`, `Routes.LIRE`, `Routes.CONFIRMATION`, `Routes.HISTORIQUE`, `Routes.MEDICAMENTS`.
+Les routes sont des constantes dans l'objet `Routes` : `Routes.ACCUEIL`, `Routes.LIRE`, `Routes.SAISIE`, `Routes.CONFIRMATION`, `Routes.HISTORIQUE`, `Routes.MEDICAMENTS`.
+
+`LireViewModel` est créé dans `NavGraph`, à la portée de l'activité, pour être partagé par Lire, Saisie et Confirmation.
 
 ### Composants communs (`ui.composants`, Isabelle)
 
@@ -267,6 +270,12 @@ sealed class ResultatIdentification {
 }
 ```
 
+### Numéro saisi à la main
+
+L'écran Saisie permet de taper le numéro quand la caméra n'arrive pas à le lire. `LireViewModel` appelle alors `identifier(numero, texteLu = "")` : sans texte lu, la concordance (nom, ingrédient, concentration) ne peut pas être vérifiée.
+
+**Règle : si `texteLu` est vide, `identifier()` ne vérifie pas la concordance.** Il renvoie `Identifie` si le produit existe, `NumeroInconnu` sinon. L'utilisateur confirme ensuite le produit à l'écran.
+
 ### Règle de cache
 
 Le repository vérifie d'abord le cache Room :
@@ -281,14 +290,29 @@ Le repository vérifie d'abord le cache Room :
 
 | Package | Nom | Rôle |
 |---|---|---|
-| `lecture` | `fun extraireNumeros(texte: String): List<NumeroTrouve>` | DIN/NPN à 8 chiffres après corrections |
-| `lecture` | `fun preparerPourVoix(texte: String, langue: String): String` | Nombres en lettres, unités, sigles |
-| `lecture` | `object CorrectionsOcr` | Table O→0, T→1, l→1, I→1 |
-| `lecture` | `class VoteurNumeros` | Vote sur plusieurs images : `ajouter(numeros: List<NumeroTrouve>)` à chaque image, `numeroConfirme(): NumeroTrouve?` renvoie un numéro dès qu'il est lu **identique sur 3 images**, `reinitialiser()` |
-| `camera` | `class AnalyseurEtiquette` | Analyse ML Kit du texte de chaque image ; le code-barres est reporté en amélioration future. Transmet les numéros trouvés au `VoteurNumeros` |
+| `lecture` | `fun extraireNumeros(texte: String): List<NumeroTrouve>` | DIN/NPN à 8 caractères après corrections ; sans étiquette « DIN »/« NPN », le numéro doit commencer par 0 (DIN) ou 8 (NPN), ce qui écarte les dates (`20270310`) |
+| `lecture` | `object CorrectionsOcr` | Table O→0, Q→0, I/l/i/\|/T→1, S→5, B→8, Z→2 |
+| `lecture` | `class VoteurNumeros` | Vote sur plusieurs images : `ajouter(numeros)` à chaque image, `numeroConfirme(): NumeroTrouve?` dès qu'un numéro est lu **identique sur 3 images**, `reinitialiser()` |
+| `lecture` | `fun numeroSaisi(texte: String): NumeroTrouve?` | Valide un numéro tapé à la main (8 chiffres, espaces et tirets ignorés) |
+| `lecture` | `fun preparerPourVoix(texte: String, langue: String): String` | Nombres en lettres, unités (« unités internationales »), sigles épelés (« D. I. N. »), DIN chiffre par chiffre, mots en majuscules en minuscules |
+| `lecture` | `fun nombreEnLettres(n: Long): String` | Nombre en lettres, en français (0 à 999 999 999) |
+| `camera` | `class AnalyseurEtiquette` | Pour chaque image : mesure la luminosité, puis lit le texte avec ML Kit ; transmet le texte et la luminosité au `LireViewModel`. Le code-barres est une amélioration future |
+| `camera` | `fun luminositeMoyenne(plan: ByteBuffer): Double` | Luminosité moyenne (0 à 255) du plan Y de l'image |
+| `camera` | `class DetecteurObscurite` | Moyenne glissante des 10 dernières images ; lampe si la moyenne est sous **80** (mesuré : pièce sombre ≈ 60, pièce éclairée ≈ 100) |
+| `voix` | `class LecteurVocal` | TextToSpeech : français canadien (repli : français), vitesse 0,85, lecture à la suite (`aLaSuite`) |
+| `voix` | `fun rememberLecteurVocal()`, `fun talkBackActif(context)` | Un lecteur par écran, fermé en quittant l'écran ; guidage vocal coupé si TalkBack est actif |
+| `ui.lire` | `class LireViewModel` | Reçoit le texte lu, vote, garde le texte lu ; gère la lampe ; `saisirNumero()`, `texteAPrononcer()`, `relire()` |
 
-Le vote est dans une classe à part, et non dans `AnalyseurEtiquette`, parce qu'il ne dépend pas de la caméra : on peut le tester avec de simples listes, sans téléphone.
-| `voix` | `class LecteurVocal` | TextToSpeech, choix de la langue, vitesse |
+```kotlin
+// ui.lire — état partagé par Lire, Saisie et Confirmation
+data class EtatLecture(
+    val numeroConfirme: NumeroTrouve? = null,
+    val texteLu: String = "",            // fragments lus en tournant le pot (10 derniers) ; passé à identifier()
+    val saisieManuelle: Boolean = false  // true : numéro tapé à la main, texteLu vide
+)
+```
+
+Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur ne fait que lire, et le ViewModel garde le numéro et le texte lu d'un écran à l'autre. `VoteurNumeros` reste une classe à part, testable sans téléphone.
 
 ---
 
@@ -300,6 +324,10 @@ Le vote est dans une classe à part, et non dans `AnalyseurEtiquette`, parce qu'
 | `NormaliserTest` | Isabelle |
 | `VoteurNumerosTest` | Isabelle |
 | `PreparerPourVoixTest` | Isabelle |
+| `NombreEnLettresTest` | Isabelle |
+| `NumeroSaisiTest` | Isabelle |
+| `LuminositeTest` | Isabelle |
+| `DpdDtoTest` | Xuefeng |
 | `ConcordanceTest` | Xuefeng |
 | `LisMoiRepositoryTest` (avec `FauxDao` et `FausseApi`) | Xuefeng |
 | `MedicamentDaoTest`, `LectureDaoTest` (tests instrumentés) | Xuefeng |
@@ -310,16 +338,16 @@ Le vote est dans une classe à part, et non dans `AnalyseurEtiquette`, parce qu'
 
 | Branche | Qui | Période |
 |---|---|---|
-| `docs/contrat`, `docs/maquettes-uml` | Les deux / Xuefeng | S1, terminées |
-| `feature/squelette-compose`, `feature/theme-composants` | Isabelle | S1, terminées ou en revue |
-| `feature/retrofit-dpd` | Xuefeng | Avant la démo du 9 déc. |
-| `feature/room-medicaments` | Xuefeng | Avant la démo du 9 déc. |
-| `feature/mes-medicaments` | Xuefeng | Avant la démo du 9 déc. |
-| `feature/camera-ocr` | Isabelle | Avant la démo du 9 déc. |
-| `feature/confirmation-voix` | Isabelle | Avant la démo du 9 déc. |
-| `feature/cache-hors-ligne` | Xuefeng | S3, après la démo |
-| `feature/historique` | Isabelle | S3, après la démo |
-| `feature/photo-saisie-manuelle` | Isabelle | S3, après la démo |
+| `docs/contrat`, `docs/maquettes-uml`, `docs/perimetre-demo` | Les deux / Xuefeng | Fusionnées |
+| `feature/squelette-compose`, `feature/theme-composants` | Isabelle | Fusionnées (#6, #7) |
+| `feature/retrofit-dpd` | Xuefeng | Fusionnée (#9) |
+| `feature/model-commun` | Isabelle | Fusionnée (#10) |
+| `feature/camera-ocr` | Isabelle | En revue (#11) : caméra, extraction, vote, confirmation, voix, saisie manuelle, lampe automatique, guidage vocal |
+| `feature/room-medicaments` | Xuefeng | En revue (#12) : Room, `identifier()`, Repository, `AppContainer`, Mes médicaments |
+| `feature/confirmation-identification` | Isabelle | Avant la démo du 9 déc. : Confirmation branchée sur `identifier()`, enregistrement |
+| `feature/cache-hors-ligne` | Xuefeng | Après la démo |
+| `feature/historique` | Isabelle | Après la démo |
+| `feature/photo-fixe` | Isabelle | Après la démo (la saisie manuelle est faite dans #11) |
 | `feature/code-barres`, favoris et filtres | Xuefeng / Isabelle | Amélioration future |
 
 ## 11. Fichiers de documentation (`docs/`)

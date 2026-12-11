@@ -101,6 +101,7 @@ classDiagram
     class AccueilViewModel["AccueilViewModel"]
     class LireEcran["LireEcran"]
     class ConfirmationEcran["ConfirmationEcran"]
+    class SaisieEcran["SaisieEcran"]
     class LireViewModel["LireViewModel"]
     class HistoriqueEcran["HistoriqueEcran"]
     class HistoriqueViewModel["HistoriqueViewModel"]
@@ -124,6 +125,7 @@ classDiagram
     AccueilEcran --> AccueilViewModel
     LireEcran --> LireViewModel
     ConfirmationEcran --> LireViewModel
+    SaisieEcran --> LireViewModel
     HistoriqueEcran --> HistoriqueViewModel
     MesMedicamentsEcran --> MesMedicamentsViewModel
 
@@ -142,22 +144,25 @@ classDiagram
     SanteCanadaApi --> ProduitDpd
     SanteCanadaApi --> IngredientDpd
 
-    AnalyseurEtiquette --> ExtraireNumeros
+    LireEcran --> AnalyseurEtiquette
+    AnalyseurEtiquette --> LireViewModel
+    LireViewModel --> ExtraireNumeros
     ExtraireNumeros --> CorrectionsOcr
     ExtraireNumeros --> NumeroTrouve
-    AnalyseurEtiquette --> VoteurNumeros
+    LireViewModel --> VoteurNumeros
     VoteurNumeros --> NumeroTrouve
     LireViewModel --> PreparerPourVoix
-    LireViewModel --> LecteurVocal
-    HistoriqueViewModel --> LecteurVocal
+    LireEcran --> LecteurVocal
+    ConfirmationEcran --> LecteurVocal
+    HistoriqueEcran --> LecteurVocal
 ```
 
 `ResultatIdentification` : `Identifie`, `NumeroInconnu`, `NonConcordant`, `HorsLigneSansCache`, `ErreurReseau`, `ProduitNaturelNonPrisEnCharge`.
 
 ## 5. Flux d'appel typique
 
-1. `LireEcran` affiche l'aperçu caméra ; `AnalyseurEtiquette` transmet le texte lu à `extraireNumeros()`, puis au `VoteurNumeros`.
-2. Un numéro confirmé est passé au `LireViewModel`, qui appelle `LisMoiRepository.identifier(numero, texteLu)`.
+1. `LireEcran` affiche l'aperçu caméra ; `AnalyseurEtiquette` transmet le texte lu et la luminosité au `LireViewModel`, qui appelle `extraireNumeros()` et le `VoteurNumeros` (et allume la lampe s'il fait sombre). Si la caméra ne lit pas, `SaisieEcran` permet de taper le numéro.
+2. Le numéro confirmé (identique sur 3 images) et le texte lu restent dans le `LireViewModel`, qui appelle `LisMoiRepository.identifier(numero, texteLu)`. Pour une saisie manuelle, `texteLu` est vide et la concordance n'est pas vérifiée.
 3. Le repository vérifie d'abord le cache Room : s'il existe et que `dateMaj` a moins de 30 jours, il l'utilise ; sinon il appelle `SanteCanadaApi` (DPD), puis vérifie nom / ingrédient / concentration avec `normaliser()`. En cas d'échec réseau, il retombe sur l'ancien cache s'il existe.
-4. Il renvoie un `ResultatIdentification` ; le ViewModel traduit chaque cas en message écran et vocal, puis appelle `preparerPourVoix()` avant la lecture.
+4. Il renvoie un `ResultatIdentification` ; le ViewModel traduit chaque cas en message écran et vocal, puis appelle `preparerPourVoix()` ; l'écran le lit avec `LecteurVocal`.
 5. Après confirmation utilisateur, le repository écrit `Medicament` et `Lecture` en Room ; les `Flow` mettent à jour l'historique et la liste « Mes médicaments ».
