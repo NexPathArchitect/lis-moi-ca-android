@@ -39,9 +39,13 @@ Lis-moi ça reads the label with the camera, identifies the product through the 
 
 ## Preview
 
-> Wireframes below; device screenshots will be added after a phone/emulator pass.
+| Home | Manual entry | Reading result |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Manual entry](docs/screenshots/manual-entry.png) | ![Reading result](docs/screenshots/result-reading.png) |
 
-![Wireframes](docs/maquettes/wireframes.png)
+| Saved medicines | Reading history |
+|---|---|
+| ![Saved medicines](docs/screenshots/medicaments.png) | ![Reading history](docs/screenshots/historique.png) |
 
 ## Who it is for
 

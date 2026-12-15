@@ -39,9 +39,13 @@ Lis-moi ça lit l'étiquette avec la caméra, identifie le produit via la base D
 
 ## Aperçu
 
-> Maquettes ci-dessous ; des captures d'écran sur appareil seront ajoutées après un passage téléphone/émulateur.
+| Accueil | Saisie manuelle | Résultat de lecture |
+|---|---|---|
+| ![Accueil](docs/screenshots/home.png) | ![Saisie manuelle](docs/screenshots/manual-entry.png) | ![Résultat de lecture](docs/screenshots/result-reading.png) |
 
-![Maquettes](docs/maquettes/wireframes.png)
+| Médicaments enregistrés | Historique des lectures |
+|---|---|
+| ![Médicaments enregistrés](docs/screenshots/medicaments.png) | ![Historique des lectures](docs/screenshots/historique.png) |
 
 ## Public cible
 

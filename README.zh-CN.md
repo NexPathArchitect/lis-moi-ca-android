@@ -39,9 +39,13 @@ Lis-moi ça 用相机读取标签，通过加拿大卫生部 DPD 数据库识别
 
 ## 预览
 
-> 下方为线框图；真机/模拟器截图将在真机走查后补充。
+| 主页 | 手动输入 | 朗读结果 |
+|---|---|---|
+| ![主页](docs/screenshots/home.png) | ![手动输入](docs/screenshots/manual-entry.png) | ![朗读结果](docs/screenshots/result-reading.png) |
 
-![线框图](docs/maquettes/wireframes.png)
+| 已存药品 | 朗读历史 |
+|---|---|
+| ![已存药品](docs/screenshots/medicaments.png) | ![朗读历史](docs/screenshots/historique.png) |
 
 ## 适用人群
 
