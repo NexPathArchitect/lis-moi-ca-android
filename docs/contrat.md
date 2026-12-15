@@ -1,12 +1,12 @@
 # Lis-moi ça — Contrat et noms du projet
 
-**Version 1.5 — aligné sur le code de l'écran Lire (PR #11), révisé le 5 déc.** · Isabelle Easton · Xuefeng Hu
+**Version 1.6 — ajout de l'entité `Prise`, du bouton « Pris » et de l'alerte de double dose (brouillon en attente de validation des deux), révisé le 15 déc.** · Isabelle Easton · Xuefeng Hu
 **Référence :** section 3 du [plan de travail S1-S3](plan-travail-s1-s3-lis-moi-ca.md)
 
 Toute modification de ce document passe par une pull request **approuvée par les deux**.
 **En cas de différence avec le plan, ce contrat fait foi** pour les noms, les types et les contraintes.
 
-**Périmètre de la démo du 9 déc. :** DIN → API Santé Canada → résultat identifié → voix → enregistrement d'un médicament et d'une lecture. Le code-barres, les NPN complets, les favoris, les filtres et les rappels/prises sont des améliorations futures.
+**Périmètre :** DIN → API Santé Canada → résultat identifié → voix → enregistrement d'un médicament, d'une lecture et d'une prise. Le code-barres, les NPN complets, les favoris, les filtres, la table `Rappel` et les rappels WorkManager programmés sont des améliorations futures.
 
 ---
 
@@ -147,7 +147,7 @@ val json = Json { ignoreUnknownKeys = true }
 
 ## 6. Base de données (`data.local`, Xuefeng)
 
-**Base :** `AppDatabase` · fichier `lismoica.db`
+**Base :** `AppDatabase` · fichier `lismoica.db` · **version 2** (`Migration(1, 2)` crée la table `Prise` sans perdre les données existantes).
 
 Les dates sont des `Long` (millisecondes depuis 1970, `System.currentTimeMillis()`). Un `?` signifie que le champ peut être `null`.
 
@@ -208,6 +208,16 @@ Index unique composé `(type, numero)` : `@Entity(indices = [Index(value = ["typ
 | `medicamentId` | `Long?` | Clé étrangère → `Medicament.id`, **SET_NULL** ; index |
 | `favori` | `Boolean` | **Amélioration future** ; absent de l'UI et du repository de démo |
 
+### `Prise` (prise de médicament)
+
+| Champ | Type | Contrainte |
+|---|---|---|
+| `id` | `Long` | Clé primaire, auto-générée |
+| `medicamentId` | `Long` | Clé étrangère → `Medicament.id`, **CASCADE** ; index |
+| `date` | `Long` | Date et heure de la prise (`System.currentTimeMillis()`) |
+
+> `Prise` enregistre une prise de médicament ; `Lecture` reste l'historique vocal de lecture. Les deux coexistent, l'un ne remplace pas l'autre.
+
 ### Résumé des contraintes
 
 | Relation | À la suppression du parent |
@@ -216,6 +226,7 @@ Index unique composé `(type, numero)` : `@Entity(indices = [Index(value = ["typ
 | `ProduitReference` → `Medicament` | **RESTRICT** : refusée si un médicament personnel l'utilise |
 | `Categorie` → `Lecture` | **RESTRICT** : refusée si des lectures l'utilisent |
 | `Medicament` → `Lecture` | **SET_NULL** : la lecture reste dans l'historique |
+| `Medicament` → `Prise` | **CASCADE** : la prise est supprimée avec le médicament |
 
 Index uniques : `ProduitReference(type, numero)` (composé), `Categorie.nom` ; `Medicament.codeBarres` est réservé à l'amélioration future du code-barres.
 
@@ -225,6 +236,7 @@ Index uniques : `ProduitReference(type, numero)` (composé), `Categorie.nom` ; `
 | `ProduitReferenceDao` | `ProduitReference`, `IngredientReference` |
 | `MedicamentDao` | `Medicament` |
 | `LectureDao` | `Lecture` |
+| `PriseDao` | `Prise` |
 
 **Catégories par défaut :** `Médicament`, `Courrier`, `Menu`, `Autre`.
 
@@ -242,6 +254,10 @@ suspend fun enregistrerMedicament(medicament: Medicament): Long
 fun lectures(): Flow<List<Lecture>>
 suspend fun ajouterLecture(lecture: Lecture): Long
 
+// Prise : enregistrement d'une prise + alerte de double dose
+suspend fun enregistrerPrise(identifie: MedicamentIdentifie, date: Long): Long
+suspend fun dernierePrise(identifie: MedicamentIdentifie, depuis: Long): Prise?
+
 // Améliorations futures : code-barres, favoris et filtres
 suspend fun medicamentParCodeBarres(code: String): Medicament?
 suspend fun associerCodeBarres(medicamentId: Long, code: String)
@@ -250,6 +266,13 @@ fun lecturesParCategorie(categorieId: Long): Flow<List<Lecture>>
 suspend fun basculerFavori(lectureId: Long)
 fun categories(): Flow<List<Categorie>>
 ```
+
+### Prise et alerte de double dose
+
+- `enregistrerPrise(identifie, date)` : réutilise la même logique de déduplication / création de médicament que `enregistrerResultatIdentifie()` (méthode privée partagée, pas de copie en double), puis insère une `Prise`.
+- `dernierePrise(identifie, depuis)` : **requête seule, sans créer de médicament** ; renvoie `null` si aucun médicament existant ne correspond. La requête cherche dans l'intervalle `date >= depuis` ; le Repository ne connaît pas la période matin/soir.
+- `depuis` (horodatage de début de période) est calculé côté UI/ViewModel et passé au Repository.
+- `Prise` et `Lecture` coexistent : la prise est un enregistrement de prise, la lecture reste l'historique vocal.
 
 ### Résultat d'identification
 
@@ -314,6 +337,15 @@ data class EtatLecture(
 
 Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur ne fait que lire, et le ViewModel garde le numéro et le texte lu d'un écran à l'autre. `VoteurNumeros` reste une classe à part, testable sans téléphone.
 
+### Bouton « Pris » et alerte de double dose (Isabelle, UI)
+
+- **Confirmation** : bouton « Pris » qui appelle `repository.enregistrerPrise(...)` (nom de la méthode `LireViewModel` à préciser par Isabelle — ⚠️ à valider).
+- **Période** : côté UI/ViewModel, matin = début de journée (`00:00`), soir = midi (`12:00`) ; l'UI calcule `depuis` et le passe au Repository.
+- **Alerte** : si `dernierePrise(...)` trouve une prise dans la même période, message vocal du type « vous avez déjà pris X ce matin à 8 h 05 » — **information seulement, pas de conseil médical**.
+- **Cas limite** : prise à `23 h` puis scan à `1 h` → nouveau matin, pas d'alerte.
+
+> ⚠️ Points à valider avec Isabelle : emplacement de l'appel (avant / après l'enregistrement), texte vocal final de l'alerte, et nom de la méthode ViewModel.
+
 ---
 
 ## 9. Tests
@@ -329,8 +361,9 @@ Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur
 | `LuminositeTest` | Isabelle |
 | `DpdDtoTest` | Xuefeng |
 | `ConcordanceTest` | Xuefeng |
-| `LisMoiRepositoryTest` (avec `FauxDao` et `FausseApi`) | Xuefeng |
-| `MedicamentDaoTest`, `LectureDaoTest` (tests instrumentés) | Xuefeng |
+| `LisMoiRepositoryTest` (avec `FauxDao` et `FausseApi`) : déduplication `enregistrerPrise`, `dernierePrise` par période, retour `null` | Xuefeng |
+| `MedicamentDaoTest`, `LectureDaoTest`, `PriseDaoTest` (tests instrumentés) | Xuefeng |
+| Test du bouton « Pris », du calcul de période et de l'alerte double dose (nom à préciser) | Isabelle |
 
 ---
 
@@ -345,6 +378,7 @@ Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur
 | `feature/camera-ocr` | Isabelle | En revue (#11) : caméra, extraction, vote, confirmation, voix, saisie manuelle, lampe automatique, guidage vocal |
 | `feature/room-medicaments` | Xuefeng | En revue (#12) : Room, `identifier()`, Repository, `AppContainer`, Mes médicaments |
 | `feature/confirmation-identification` | Isabelle | Avant la démo du 9 déc. : Confirmation branchée sur `identifier()`, enregistrement |
+| `feature/prise` | Xuefeng / Isabelle | En cours : table `Prise`, migration v2, `enregistrerPrise` / `dernierePrise` et tests (Xuefeng) ; bouton « Pris », période et alerte double dose (Isabelle) |
 | `feature/cache-hors-ligne` | Xuefeng | Après la démo |
 | `feature/historique` | Isabelle | Après la démo |
 | `feature/photo-fixe` | Isabelle | Après la démo (la saisie manuelle est faite dans #11) |
