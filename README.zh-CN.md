@@ -1,26 +1,53 @@
-# Lis-moi ça — 药品标签语音朗读助手
+<div align="center">
+
+# Lis-moi ça
+
+**面向药品标签的语音优先 Android 朗读助手。**
+把相机对准标签，听产品名、成分和剂量，并在本地留存朗读记录。
+
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Room](https://img.shields.io/badge/Room-SQLite-003B57?logo=sqlite&logoColor=white)
+![Retrofit](https://img.shields.io/badge/Retrofit-2.12-295000?logo=square&logoColor=white)
+![ML Kit](https://img.shields.io/badge/ML%20Kit-OCR-4285F4)
 
 [English](README.md) · [Français](README.fr.md) · [中文](README.zh-CN.md)
 
-**Lis-moi ça** 是一个 Android 应用，帮助视力不佳的老年人和家属读取药品标签。应用通过相机识别标签，提取 DIN/NPN 编号，查询加拿大卫生部 DPD 药品数据库，朗读产品名、成分和剂量，并把识别出的药品和朗读记录保存到本地 Room 数据库。
+</div>
 
-**团队：** Doris Isabelle Easton · Xuefeng Hu
+---
 
-## 应用能做什么
+## 痛点
 
-1. 相机预览对准药品标签。
-2. ML Kit 读取标签上的文字。
-3. 应用提取 8 位 DIN/NPN 候选编号，并保留出现次数最多的编号。
-4. 如果相机无法读取标签，用户可以手动输入编号。
-5. Repository 查询加拿大卫生部 DPD API，获取品牌、厂商、活性成分和剂量。
-6. 确认屏朗读识别结果。
-7. 用户可以把药品和朗读记录保存到本地 Room 数据库。
+药品标签字小、信息密，还常常绕在圆瓶上：品牌名、活性成分、剂量和注意事项分布在不同面上，老年人和视力不佳者很难读清；照护者也不一定在身边帮忙辨认。
+
+## 解决方案
+
+Lis-moi ça 用相机读取标签，通过加拿大卫生部 DPD 数据库识别产品，语音播报结果，并把药品和朗读记录保存在本地。
+
+| | 功能 | 说明 |
+|---|---|---|
+| 📷 | **相机读标签** | CameraX 预览 + ML Kit 文字识别；暗光自动开灯，全程语音引导。 |
+| 🔢 | **编号投票** | 提取 8 位 DIN/NPN 候选编号，保留在 3 张图上读得一致的编号。 |
+| ⌨️ | **手动输入** | 相机读不到时，可手动输入 8 位编号。 |
+| 💊 | **DPD 查询** | Repository 查询加拿大卫生部 DPD API，获取品牌、厂商、活性成分和剂量。 |
+| 🔊 | **语音朗读** | TTS（fr-CA）播报产品名、成分和剂量。 |
+| 🗂️ | **已存药品** | 识别出的药品和朗读记录存入 Room，同一产品不会重复建卡。 |
+| 🕘 | **朗读历史** | 已保存记录按最新在前排列；点卡片可重新朗读。 |
+| ♿ | **无障碍** | Material 3 大字号、适合 TalkBack 的法语标签；TalkBack 开启时暂停语音引导。 |
+
+## 预览
+
+> 下方为线框图；真机/模拟器截图将在真机走查后补充。
+
+![线框图](docs/maquettes/wireframes.png)
 
 ## 适用人群
 
 - 视力不佳或阅读有困难的老年人。
 - 帮助管理用药的家人和照护者。
-- 课程演示项目：展示 Android Compose/MVVM 与数据层架构。
+- 课程演示项目：展示 Android Compose/MVVM 与清晰的数据层架构。
 
 ## 演示流程
 
@@ -39,7 +66,7 @@
 3. 把相机对准药品标签；如果相机读不到，选择 **Taper le numéro** 手动输入 DIN。
 4. 在确认屏核对产品名、成分和剂量。
 5. 选择 **Oui, l'enregistrer** 保存药品和朗读记录。
-6. 打开 **Mes médicaments** 查看已保存的药品。
+6. 打开 **Mes médicaments** 查看已存药品，或 **Historique** 重听某条朗读。
 
 ### 测试样例编号
 
@@ -52,7 +79,23 @@
 
 `80000000` 是用来触发 NPN 分支的模拟编号，不是真实的天然健康产品编号。
 
-## 运行要求
+## 技术栈
+
+- Kotlin 2.2.10
+- Jetpack Compose 和 Material 3
+- Navigation Compose
+- CameraX
+- ML Kit 文字识别
+- Text-to-Speech 语音合成
+- Retrofit 和 OkHttp
+- kotlinx.serialization
+- Room 2.8.5
+- Flow / StateFlow
+- 加拿大卫生部 DPD API
+
+## 如何运行
+
+### 运行要求
 
 - 安装了较新 Kotlin/Compose 环境的 Android Studio。
 - JDK 11。
@@ -62,7 +105,7 @@
 - 读取标签需要相机权限。
 - 查询加拿大卫生部 DPD 需要联网。
 
-## 如何运行
+### 如何运行
 
 1. 克隆仓库：
 
@@ -77,9 +120,9 @@
 
 在真机上，应用请求相机权限时请允许。
 
-## 如何测试
+### 如何测试
 
-### 单元测试
+**单元测试**
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -91,7 +134,7 @@ Windows 上：
 .\gradlew.bat testDebugUnitTest
 ```
 
-### 编译 debug APK
+**编译 debug APK**
 
 ```bash
 ./gradlew assembleDebug
@@ -99,25 +142,11 @@ Windows 上：
 
 debug APK 生成在 `app/build/outputs/apk/debug/`。
 
-### 仪器化测试 APK
+**仪器化测试 APK**
 
 ```bash
 ./gradlew assembleDebugAndroidTest
 ```
-
-## 技术栈
-
-- Kotlin 2.2.10
-- Jetpack Compose 和 Material 3
-- Navigation Compose
-- CameraX
-- ML Kit 文字识别
-- Text-to-Speech 语音合成
-- Retrofit 和 OkHttp
-- kotlinx.serialization
-- Room
-- Flow / StateFlow
-- 加拿大卫生部 DPD API
 
 ## 项目架构
 
@@ -166,16 +195,30 @@ docs/
 
 ## 当前状态和已知限制
 
-- 主演示链路可用：输入 DIN → 查询 DPD → 识别产品 → 语音朗读 → 保存药品和朗读记录。
+- 主演示链路可用：输入 DIN → 查询 DPD → 识别产品 → 语音朗读 → 保存药品和朗读记录；历史屏列出已保存记录，点按可重听。
 - 完整离线缓存回退尚未完成；DPD 查询需要联网。
 - NPN 编号会被拦截并提示暂不支持；天然健康产品数据库尚未接入。
-- 历史记录屏仍是占位屏。
-- 服药提醒、双剂量警告、收藏、筛选和条码扫描属于后续改进。
 - 药品列表卡片目前只显示品牌名；成分/剂量副标题还需要打磨。
 - 超时处理由 JVM 单元测试覆盖；冒烟测试中尚未在真机复现超时场景。
+
+## 后续改进
+
+- 服药提醒和双剂量提醒（同一药品、同一上午/下午时段）。
+- 收藏、筛选和条码扫描。
+- 接入天然健康产品（NPN）数据库。
+- 完整离线缓存回退。
+- 打磨药品列表的成分/剂量副标题。
 
 ## 隐私和公开数据
 
 - DPD 数据来自加拿大卫生部公开药品数据库。
 - 应用不保存任何私人患者信息。
 - 演示用 DIN 是课程测试使用的公开产品编号。
+
+## 团队
+
+**420-DA4 — 移动应用编程** 课程期末项目（Collège LaSalle），2026 年 12 月。
+
+**团队：** Isabelle — @IsadoraEaston · Xuefeng — @NexPathArchitect
+
+<https://github.com/NexPathArchitect/lis-moi-ca-android>

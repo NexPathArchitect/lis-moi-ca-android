@@ -1,26 +1,53 @@
-# Lis-moi ça — Voice medication label reader
+<div align="center">
+
+# Lis-moi ça
+
+**A voice-first Android reader for medicine labels.**
+Point the camera at the label, hear the product name, ingredients and dose, and keep a local record of what was read.
+
+![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
+![Room](https://img.shields.io/badge/Room-SQLite-003B57?logo=sqlite&logoColor=white)
+![Retrofit](https://img.shields.io/badge/Retrofit-2.12-295000?logo=square&logoColor=white)
+![ML Kit](https://img.shields.io/badge/ML%20Kit-OCR-4285F4)
 
 [English](README.md) · [Français](README.fr.md) · [中文](README.zh-CN.md)
 
-**Lis-moi ça** is an Android app that helps older adults and their caregivers read medicine labels. It reads the label with the camera, extracts the DIN/NPN number, queries the Health Canada Drug Product Database (DPD), speaks the product name, ingredients and dose, and saves the recognized medicine and reading record.
+</div>
 
-**Team:** Doris Isabelle Easton · Xuefeng Hu
+---
 
-## What the app does
+## The problem
 
-1. The camera preview looks at the medicine label.
-2. ML Kit reads the text on the label.
-3. The app extracts eight-digit DIN/NPN candidates and keeps the number that appears repeatedly.
-4. If the camera cannot read the label, the user can type the number manually.
-5. The Repository queries the Health Canada DPD API for the brand, manufacturer, active ingredients and strengths.
-6. The confirmation screen speaks the recognized result.
-7. The user can save the medicine and the reading record in the local Room database.
+Medicine labels are small, dense and often wrapped around a round bottle: brand name, active ingredients, strengths and warnings appear on different faces, and older adults or low-vision users struggle to read them. Caregivers are not always around to interpret the label.
+
+## The solution
+
+Lis-moi ça reads the label with the camera, identifies the product through the Health Canada DPD database, speaks the result aloud, and saves the medicine and reading record locally.
+
+| | Feature | Detail |
+|---|---|---|
+| 📷 | **Camera label reading** | CameraX preview + ML Kit text recognition; automatic lamp in the dark, voice guidance along the flow. |
+| 🔢 | **Number voting** | Extracts 8-digit DIN/NPN candidates; keeps the number read identically on 3 images. |
+| ⌨️ | **Manual entry** | If the camera can't read the label, type the 8-digit number by hand. |
+| 💊 | **DPD lookup** | The Repository queries the Health Canada DPD API for brand, manufacturer, active ingredients and strengths. |
+| 🔊 | **Voice read-back** | Text-to-Speech (fr-CA) speaks the product name, ingredients and dose. |
+| 🗂️ | **Saved medicines** | Recognized medicines and reading records stored in Room; the same product is not duplicated. |
+| 🕘 | **Reading history** | List of saved readings, newest first; tap a card to hear it again. |
+| ♿ | **Accessible** | Large Material 3 type, TalkBack-friendly French labels; voice guidance pauses when TalkBack is on. |
+
+## Preview
+
+> Wireframes below; device screenshots will be added after a phone/emulator pass.
+
+![Wireframes](docs/maquettes/wireframes.png)
 
 ## Who it is for
 
 - Older adults with low vision or reading difficulty.
 - Family members and caregivers who help manage medication.
-- A classroom demo project that demonstrates an Android MVVM/Compose + data-layer architecture.
+- A classroom demo project showing an Android Compose/MVVM app with a clear data layer.
 
 ## Demo flow
 
@@ -39,7 +66,7 @@ Camera / manual DIN entry
 3. Point the camera at the medicine label, or choose **Taper le numéro** and enter the DIN manually.
 4. On the confirmation screen, check the product name, ingredients and dose.
 5. Choose **Oui, l'enregistrer** to save the medicine and reading record.
-6. Open **Mes médicaments** to see the saved medicines.
+6. Open **Mes médicaments** to see the saved medicines, or **Historique** to replay a reading.
 
 ### Sample numbers for testing
 
@@ -52,7 +79,23 @@ Camera / manual DIN entry
 
 `80000000` is a synthetic number used to trigger the NPN branch. It is not a real natural health product number.
 
-## Requirements
+## Technologies
+
+- Kotlin 2.2.10
+- Jetpack Compose and Material 3
+- Navigation Compose
+- CameraX
+- ML Kit text recognition
+- Text-to-Speech
+- Retrofit and OkHttp
+- kotlinx.serialization
+- Room 2.8.5
+- Flow / StateFlow
+- Health Canada DPD API
+
+## Getting started
+
+### Requirements
 
 - Android Studio with a recent Kotlin/Compose setup.
 - JDK 11.
@@ -60,9 +103,9 @@ Camera / manual DIN entry
 - Minimum supported Android version: Android 8.0 (API 26).
 - An Android emulator or a physical Android 8.0+ device.
 - Camera permission for label reading.
-- Internet access for Health Canada DPD lookup.
+- Internet access for the Health Canada DPD lookup.
 
-## How to run
+### How to run
 
 1. Clone the repository:
 
@@ -77,9 +120,9 @@ Camera / manual DIN entry
 
 On a physical device, allow camera permission when the app asks for it.
 
-## How to test
+### How to test
 
-### Unit tests
+**Unit tests**
 
 ```bash
 ./gradlew testDebugUnitTest
@@ -91,7 +134,7 @@ On Windows:
 .\gradlew.bat testDebugUnitTest
 ```
 
-### Build debug APK
+**Build debug APK**
 
 ```bash
 ./gradlew assembleDebug
@@ -99,27 +142,13 @@ On Windows:
 
 The debug APK is generated under `app/build/outputs/apk/debug/`.
 
-### Instrumented test APK
+**Instrumented test APK**
 
 ```bash
 ./gradlew assembleDebugAndroidTest
 ```
 
-## Technology stack
-
-- Kotlin 2.2.10
-- Jetpack Compose and Material 3
-- Navigation Compose
-- CameraX
-- ML Kit text recognition
-- Text-to-Speech
-- Retrofit and OkHttp
-- kotlinx.serialization
-- Room
-- Flow / StateFlow
-- Health Canada DPD API
-
-## Project architecture
+## Architecture
 
 ```text
 UI (Compose screens)
@@ -140,7 +169,7 @@ app/
     lecture/      DIN/NPN extraction, number voting, voice preparation
     voix/         Text-to-Speech reader
     model/        Shared DIN/NPN types and text normalization
-    data/remote/   Retrofit DTOs and Health Canada API client
+    data/remote/  Retrofit DTOs and Health Canada API client
     data/local/   Room entities, DAOs and database
     data/repository/ Repository, DPD mapping and label matching
     ui/           Compose screens, navigation and theme
@@ -166,16 +195,30 @@ docs/
 
 ## Current status and known limits
 
-- The main demo chain works: DIN entry → DPD lookup → recognized product → TTS → save medicine and reading.
+- The main demo chain works: DIN entry → DPD lookup → recognized product → TTS → save medicine and reading; the history screen lists saved readings and replays them on tap.
 - Full offline cache fallback is not finished. The DPD lookup needs internet access.
 - NPN numbers are intercepted and shown as unsupported; the natural health product database is not integrated yet.
-- The history screen is still a placeholder.
-- Medication reminders, double-dose warnings, favorites, filters and barcode scanning are future improvements.
-- The medication list card currently shows the brand name; the ingredient/strength subtitle still needs polishing.
+- The medicine list card currently shows the brand name; the ingredient/strength subtitle still needs polishing.
 - Timeout handling is covered by JVM unit tests; it has not been reproduced on a physical device during the smoke pass.
+
+## Possible improvements
+
+- Medication reminders and a double-dose warning (same medicine, same morning/evening period).
+- Favorites, filters and barcode scanning.
+- Natural health product (NPN) database integration.
+- Full offline cache fallback.
+- Polished ingredient/strength subtitle in the medicine list.
 
 ## Privacy and public data
 
 - The DPD data comes from the public Health Canada Drug Product Database.
 - No private patient information is stored by the app.
 - Demo DINs are public product numbers used for classroom testing.
+
+## Team
+
+Final project for course **420-DA4 — Programmation d'applications mobiles** (Collège LaSalle), December 2026.
+
+**Team:** Isabelle — @IsadoraEaston · Xuefeng — @NexPathArchitect
+
+<https://github.com/NexPathArchitect/lis-moi-ca-android>
