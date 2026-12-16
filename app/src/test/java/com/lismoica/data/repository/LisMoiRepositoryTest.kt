@@ -7,6 +7,8 @@ import com.lismoica.data.local.Lecture
 import com.lismoica.data.local.LectureDao
 import com.lismoica.data.local.Medicament
 import com.lismoica.data.local.MedicamentDao
+import com.lismoica.data.local.Prise
+import com.lismoica.data.local.PriseDao
 import com.lismoica.data.local.ProduitReference
 import com.lismoica.data.local.ProduitReferenceDao
 import com.lismoica.data.remote.IngredientDpd
@@ -248,6 +250,79 @@ class LisMoiRepositoryTest {
         assertTrue(deuxieme.lectureId > premier.lectureId)
     }
 
+    @Test
+    fun `enregistrerPrise sauvegarde la prise et reutilise le medicament existant`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val priseDao = FauxPriseDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            priseDao = priseDao,
+        )
+
+        val priseId = repository.enregistrerPrise(identifieDexilant(), date = 1_700_000_000_000)
+
+        assertEquals(1, priseDao.enregistrees.size)
+        assertEquals(1, medicamentDao.enregistres.size)
+        val prise = priseDao.enregistrees.first()
+        assertEquals(priseId, prise.id)
+        assertEquals(medicamentDao.enregistres.first().id, prise.medicamentId)
+
+        repository.enregistrerPrise(identifieDexilant(), date = 1_700_000_100_000)
+        assertEquals(1, medicamentDao.enregistres.size)
+        assertEquals(2, priseDao.enregistrees.size)
+    }
+
+    @Test
+    fun `dernierePrise retrouve la derniere prise dans la periode`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val priseDao = FauxPriseDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            priseDao = priseDao,
+        )
+        repository.enregistrerPrise(identifieDexilant(), date = 1_700_000_100_000)
+
+        val trouvee = repository.dernierePrise(identifieDexilant(), depuis = 1_700_000_000_000)
+
+        assertNotNull(trouvee)
+        assertEquals(1_700_000_100_000, trouvee!!.date)
+    }
+
+    @Test
+    fun `dernierePrise retourne null quand la prise est avant la periode`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val priseDao = FauxPriseDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            priseDao = priseDao,
+        )
+        repository.enregistrerPrise(identifieDexilant(), date = 1_700_000_100_000)
+
+        val trouvee = repository.dernierePrise(identifieDexilant(), depuis = 1_700_000_200_000)
+
+        assertEquals(null, trouvee)
+    }
+
+    @Test
+    fun `dernierePrise ne cree pas de medicament et retourne null si absent`() = runTest {
+        val medicamentDao = FauxMedicamentDao()
+        val priseDao = FauxPriseDao()
+        val repository = repository(
+            api = FausseApi(),
+            medicamentDao = medicamentDao,
+            priseDao = priseDao,
+        )
+
+        val trouvee = repository.dernierePrise(identifieDexilant(), depuis = 1_700_000_000_000)
+
+        assertEquals(null, trouvee)
+        assertEquals(0, medicamentDao.enregistres.size)
+        assertEquals(0, priseDao.enregistrees.size)
+    }
+
     private fun identifieDexilant() = MedicamentIdentifie(
         produit = ProduitReference(
             id = 1,
@@ -267,12 +342,14 @@ class LisMoiRepositoryTest {
         categorieDao: CategorieDao = FauxCategorieDao(),
         medicamentDao: FauxMedicamentDao = FauxMedicamentDao(),
         lectureDao: FauxLectureDao = FauxLectureDao(),
+        priseDao: FauxPriseDao = FauxPriseDao(),
     ) = LisMoiRepository(
         api = api,
         produitDao = FauxProduitDao(),
         categorieDao = categorieDao,
         medicamentDao = medicamentDao,
         lectureDao = lectureDao,
+        priseDao = priseDao,
     )
 
     private class FausseApi(
@@ -372,5 +449,20 @@ class LisMoiRepositoryTest {
         }
 
         override fun lectures(): Flow<List<Lecture>> = flowOf(enregistrees.toList())
+    }
+
+    private class FauxPriseDao : PriseDao {
+        val enregistrees = mutableListOf<Prise>()
+
+        override suspend fun enregistrer(prise: Prise): Long {
+            val id = (enregistrees.maxOfOrNull { it.id } ?: 0) + 1
+            enregistrees.add(prise.copy(id = id))
+            return id
+        }
+
+        override suspend fun derniereDepuis(medicamentId: Long, depuis: Long): Prise? =
+            enregistrees
+                .filter { it.medicamentId == medicamentId && it.date >= depuis }
+                .maxByOrNull { it.date }
     }
 }

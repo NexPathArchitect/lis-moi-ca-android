@@ -29,6 +29,7 @@ class AppContainer(contexte: Context) {
             categorieDao = baseDonnees.categorieDao(),
             medicamentDao = baseDonnees.medicamentDao(),
             lectureDao = baseDonnees.lectureDao(),
+            priseDao = baseDonnees.priseDao(),
         )
     }
 }
