@@ -9,6 +9,8 @@ import com.lismoica.data.local.MedicamentDao
 import com.lismoica.data.local.ProduitReference
 import com.lismoica.data.local.ProduitReferenceDao
 import com.lismoica.data.local.LectureDao
+import com.lismoica.data.local.Prise
+import com.lismoica.data.local.PriseDao
 import com.lismoica.data.remote.IngredientDpd
 import com.lismoica.data.remote.ProduitDpd
 import com.lismoica.data.remote.SanteCanadaApi
@@ -33,6 +35,7 @@ class LisMoiRepository(
     private val categorieDao: CategorieDao,
     private val medicamentDao: MedicamentDao,
     private val lectureDao: LectureDao,
+    private val priseDao: PriseDao,
 ) {
 
     private companion object {
@@ -129,18 +132,7 @@ class LisMoiRepository(
         langue: String = "fr",
         favori: Boolean = false,
     ): EnregistrementResultat {
-        val produit = identifie.produit
-        val medicamentId = medicamentDao.parProduitId(produit.id)?.id ?: run {
-            val nouveauMedicament = Medicament(
-                produitId = produit.id,
-                nomAffiche = produit.nomOfficiel,
-                posologie = "",
-                codeBarres = null,
-                dateAjout = System.currentTimeMillis(),
-                actif = true,
-            )
-            medicamentDao.enregistrer(nouveauMedicament)
-        }
+        val medicamentId = resolveMedicamentId(identifie)
 
         val lectureId = ajouterLectureMedicament(
             date = System.currentTimeMillis(),
@@ -154,8 +146,45 @@ class LisMoiRepository(
         return EnregistrementResultat(medicamentId = medicamentId, lectureId = lectureId)
     }
 
+    /**
+     * Enregistre une prise pour le médicament identifié. Réutilise le médicament
+     * déjà sauvegardé ou en crée un nouveau, puis insère la [Prise].
+     */
+    suspend fun enregistrerPrise(identifie: MedicamentIdentifie, date: Long): Long {
+        val medicamentId = resolveMedicamentId(identifie)
+        return priseDao.enregistrer(Prise(medicamentId = medicamentId, date = date))
+    }
+
+    /**
+     * Dernière prise du médicament dans la période commençant à [depuis], ou `null`
+     * si le médicament n'est pas encore sauvegardé ou si aucune prise n'existe.
+     * Requête seule : ne crée pas de médicament. La période matin/soir reste du ressort de l'UI.
+     */
+    suspend fun dernierePrise(identifie: MedicamentIdentifie, depuis: Long): Prise? {
+        val medicamentId = medicamentDao.parProduitId(identifie.produit.id)?.id ?: return null
+        return priseDao.derniereDepuis(medicamentId, depuis)
+    }
+
     suspend fun categorieMedicament(): Categorie? =
         categorieDao.parNom(NOM_CATEGORIE_MEDICAMENT)
+
+    /**
+     * Retrouve l'ID du médicament sauvegardé pour le produit, ou en crée un nouveau.
+     * Partagé par l'enregistrement d'un résultat identifié et par l'enregistrement d'une prise.
+     */
+    private suspend fun resolveMedicamentId(identifie: MedicamentIdentifie): Long {
+        val produit = identifie.produit
+        medicamentDao.parProduitId(produit.id)?.let { return it.id }
+        val nouveauMedicament = Medicament(
+            produitId = produit.id,
+            nomAffiche = produit.nomOfficiel,
+            posologie = "",
+            codeBarres = null,
+            dateAjout = System.currentTimeMillis(),
+            actif = true,
+        )
+        return medicamentDao.enregistrer(nouveauMedicament)
+    }
 
     private suspend fun categorieMedicamentId(): Long {
         categorieDao.parNom(NOM_CATEGORIE_MEDICAMENT)?.let { return it.id }

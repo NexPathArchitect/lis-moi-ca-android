@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
@@ -14,8 +15,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         IngredientReference::class,
         Medicament::class,
         Lecture::class,
+        Prise::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 @TypeConverters(TypeNumeroConverter::class)
@@ -24,9 +26,29 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun produitReferenceDao(): ProduitReferenceDao
     abstract fun medicamentDao(): MedicamentDao
     abstract fun lectureDao(): LectureDao
+    abstract fun priseDao(): PriseDao
 
     companion object {
         const val NOM_BD = "lismoica.db"
+
+        /**
+         * Migration 1 → 2 : ajoute la table `Prise` et son index sans supprimer
+         * les données existantes. La clé étrangère réclame la CASCADE sur Medicament.
+         */
+        internal val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `Prise` (" +
+                        "`id` INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, " +
+                        "`medicamentId` INTEGER NOT NULL, " +
+                        "`date` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`medicamentId`) REFERENCES `Medicament`(`id`) ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_Prise_medicamentId` ON `Prise`(`medicamentId`)",
+                )
+            }
+        }
 
         @Volatile
         private var INSTANCE: AppDatabase? = null
@@ -48,6 +70,7 @@ abstract class AppDatabase : RoomDatabase() {
                     NOM_BD,
                 )
                     .addCallback(callbackParDefaut)
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                     .also { INSTANCE = it }
             }
