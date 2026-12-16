@@ -24,6 +24,7 @@ import com.lismoica.voix.rememberLecteurVocal
 /**
  * Confirmation : identifie le médicament avec Santé Canada, l'affiche et le lit à voix haute,
  * puis l'enregistre dans « Mes médicaments » si l'utilisateur le confirme.
+ * Le bouton « Pris » enregistre une prise ; une prise déjà faite dans la période déclenche une alerte.
  */
 @Composable
 fun ConfirmationEcran(
@@ -69,17 +70,26 @@ fun ConfirmationEcran(
                 Text(text = ligne, style = MaterialTheme.typography.bodyLarge)
             }
 
-            when {
-                etat.enregistrement == EtatEnregistrement.FAIT -> {
+            if (identification is ResultatIdentification.Identifie) {
+                // Alerte de double dose : information seulement, aucun conseil médical
+                val alerte = viewModel.alerteDoubleDose(etat)
+                if (alerte != null && etat.prise != EtatEnregistrement.FAIT) {
+                    Text(
+                        text = alerte.affichage,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                // Enregistrement dans « Mes médicaments »
+                if (etat.enregistrement == EtatEnregistrement.FAIT) {
                     Text(
                         text = "✓ Enregistré dans Mes médicaments",
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     GrosBouton(texte = "Voir mes médicaments", onClick = onMesMedicaments)
-                }
-
-                identification is ResultatIdentification.Identifie -> {
+                } else {
                     if (etat.enregistrement == EtatEnregistrement.ECHEC) {
                         Text(
                             text = "L'enregistrement n'a pas fonctionné. Réessayez.",
@@ -95,10 +105,34 @@ fun ConfirmationEcran(
                     )
                 }
 
-                identification is ResultatIdentification.HorsLigneSansCache ||
-                    identification is ResultatIdentification.ErreurReseau -> {
-                    GrosBouton(texte = "Réessayer", onClick = { viewModel.reessayer() })
+                // Bouton « Pris » : enregistre une prise maintenant
+                val datePrise = etat.datePrise
+                if (etat.prise == EtatEnregistrement.FAIT && datePrise != null) {
+                    Text(
+                        text = "✓ " + messagePriseEnregistree(datePrise).affichage,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    if (etat.prise == EtatEnregistrement.ECHEC) {
+                        Text(
+                            text = "La prise n'a pas été enregistrée. Réessayez.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    GrosBouton(
+                        texte = if (etat.prise == EtatEnregistrement.EN_COURS) "Enregistrement…" else "Pris",
+                        onClick = { viewModel.marquerPris() },
+                        enabled = etat.prise != EtatEnregistrement.EN_COURS,
+                    )
                 }
+            }
+
+            if (identification is ResultatIdentification.HorsLigneSansCache ||
+                identification is ResultatIdentification.ErreurReseau
+            ) {
+                GrosBouton(texte = "Réessayer", onClick = { viewModel.reessayer() })
             }
 
             GrosBouton(
