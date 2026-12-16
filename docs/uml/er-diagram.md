@@ -2,7 +2,7 @@
 
 Source draw.io : [er-diagram.drawio](er-diagram.drawio) · aperçu PNG : ![Diagramme ER](er-diagram.png)
 
-Base : `AppDatabase` · fichier `lismoica.db`. Dates en `Long` (millisecondes). Les champs nullables sont indiqués en commentaire.
+Base : `AppDatabase` **version 2** · fichier `lismoica.db`. Dates en `Long` (millisecondes). Les champs nullables sont indiqués en commentaire.
 
 ```mermaid
 erDiagram
@@ -10,6 +10,7 @@ erDiagram
     PRODUITREFERENCE ||--o{ INGREDIENTREFERENCE : "produitId · CASCADE"
     PRODUITREFERENCE ||--o{ MEDICAMENT : "produitId · RESTRICT"
     MEDICAMENT ||--o{ LECTURE : "medicamentId · SET_NULL"
+    MEDICAMENT ||--o{ PRISE : "medicamentId · CASCADE"
 
     CATEGORIE {
         Long id PK
@@ -55,6 +56,12 @@ erDiagram
         Long medicamentId FK "nullable"
         Boolean favori "amélioration future, par défaut false"
     }
+
+    PRISE {
+        Long id PK
+        Long medicamentId FK "index"
+        Long date "millisecondes de la prise"
+    }
 ```
 
 ## Règles de suppression
@@ -65,12 +72,14 @@ erDiagram
 | `ProduitReference` → `Medicament` | **RESTRICT** : refusée si un médicament personnel l'utilise |
 | `Categorie` → `Lecture` | **RESTRICT** : refusée si des lectures l'utilisent |
 | `Medicament` → `Lecture` | **SET_NULL** : la lecture reste dans l'historique, référence perdue |
+| `Medicament` → `Prise` | **CASCADE** : les prises suivent le médicament supprimé |
 
-## Index uniques
+## Index
 
 - `ProduitReference(type, numero)` : index composé ; un DIN et un NPN portant les mêmes 8 chiffres restent deux produits distincts.
 - `Medicament.codeBarres` : réservé à l'amélioration future du code-barres ; plusieurs `null` autorisés.
 - `Categorie.nom`.
+- `Prise.medicamentId` : index simple pour la requête de la dernière prise de la période.
 
 ## DAO
 
@@ -80,7 +89,10 @@ erDiagram
 | `ProduitReferenceDao` | `ProduitReference`, `IngredientReference` |
 | `MedicamentDao` | `Medicament` |
 | `LectureDao` | `Lecture` |
+| `PriseDao` | `Prise` : `enregistrer(prise)` ; `derniereDepuis(medicamentId, depuis)` |
 
 Catégories par défaut créées au premier démarrage par un `RoomDatabase.Callback` : `Médicament`, `Courrier`, `Menu`, `Autre`.
 
-Les tables `Rappel` et `Prise`, les rappels WorkManager et l'enregistrement des prises restent une amélioration future après la remise S3.
+**Migration 1 → 2** : la table `Prise` est ajoutée avec son index sans supprimer les données existantes (`MIGRATION_1_2` dans `AppDatabase`) ; vérifiée sur appareil réel, les anciennes lectures sont conservées.
+
+Restent une amélioration future : la table `Rappel`, les notifications WorkManager programmées (rappel horaire/posologie) et le dictionnaire d'abréviations de posologie.

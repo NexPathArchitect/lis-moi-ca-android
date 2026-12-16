@@ -26,12 +26,14 @@ classDiagram
     class IngredientReference["IngredientReference<br/>(data.local)"]
     class Medicament["Medicament<br/>(data.local)"]
     class Lecture["Lecture<br/>(data.local)"]
+    class Prise["Prise<br/>(data.local)"]
     class CategorieDao["CategorieDao"]
     class ProduitReferenceDao["ProduitReferenceDao"]
     class MedicamentDao["MedicamentDao"]
     class LectureDao["LectureDao"]
+    class PriseDao["PriseDao"]
     class AppDatabase["AppDatabase"]
-    class TypeConverter["TypeConverter"]
+    class TypeNumeroConverter["TypeNumeroConverter"]
 
     class LisMoiRepository["LisMoiRepository<br/>(data.repository)"]
     class MedicamentIdentifie["MedicamentIdentifie"]
@@ -44,12 +46,13 @@ classDiagram
     AppContainer --> AppDatabase
     AppContainer --> SanteCanadaApi
     AppContainer --> LisMoiRepository
-    TypeConverter --> ProduitReference
+    TypeNumeroConverter --> ProduitReference
 
     LisMoiRepository --> SanteCanadaApi
     LisMoiRepository --> ProduitReferenceDao
     LisMoiRepository --> MedicamentDao
     LisMoiRepository --> LectureDao
+    LisMoiRepository --> PriseDao
     LisMoiRepository --> CategorieDao
     LisMoiRepository --> ResultatIdentification
     ResultatIdentification --> MedicamentIdentifie
@@ -104,8 +107,9 @@ classDiagram
 | `IngredientReference` | Ingrédients d'un produit en cache |
 | `Medicament` | Médicament personnel de l'utilisateur ; `codeBarres` reste une amélioration future |
 | `Lecture` | Lecture historique ; `favori` reste une amélioration future |
-| `CategorieDao`, `ProduitReferenceDao`, `MedicamentDao`, `LectureDao` | Accès Room |
-| `TypeConverter` | Conversion de `TypeNumero` en texte stocké par Room |
+| `Prise` | Prise enregistrée à une date/heure ; liée à un `Medicament` par CASCADE |
+| `CategorieDao`, `ProduitReferenceDao`, `MedicamentDao`, `LectureDao`, `PriseDao` | Accès Room |
+| `TypeNumeroConverter` | Conversion de `TypeNumero` en texte stocké par Room |
 | `AppDatabase` | Base `lismoica.db`, création des catégories par défaut |
 
 ### `data.repository`
@@ -132,6 +136,8 @@ fun medicaments(): Flow<List<Medicament>>
 suspend fun enregistrerMedicament(medicament: Medicament): Long
 fun lectures(): Flow<List<Lecture>>
 suspend fun ajouterLecture(lecture: Lecture): Long
+suspend fun enregistrerPrise(identifie: MedicamentIdentifie, date: Long): Long
+suspend fun dernierePrise(identifie: MedicamentIdentifie, depuis: Long): Prise?
 
 // Améliorations futures : code-barres, favoris et filtres
 suspend fun medicamentParCodeBarres(code: String): Medicament?
