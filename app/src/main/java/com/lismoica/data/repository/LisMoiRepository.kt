@@ -132,7 +132,7 @@ class LisMoiRepository(
         langue: String = "fr",
         favori: Boolean = false,
     ): EnregistrementResultat {
-        val medicamentId = resolveMedicamentId(identifie)
+        val medicamentId = idMedicamentOuCreer(identifie)
 
         val lectureId = ajouterLectureMedicament(
             date = System.currentTimeMillis(),
@@ -151,7 +151,7 @@ class LisMoiRepository(
      * déjà sauvegardé ou en crée un nouveau, puis insère la [Prise].
      */
     suspend fun enregistrerPrise(identifie: MedicamentIdentifie, date: Long): Long {
-        val medicamentId = resolveMedicamentId(identifie)
+        val medicamentId = idMedicamentOuCreer(identifie)
         return priseDao.enregistrer(Prise(medicamentId = medicamentId, date = date))
     }
 
@@ -172,7 +172,7 @@ class LisMoiRepository(
      * Retrouve l'ID du médicament sauvegardé pour le produit, ou en crée un nouveau.
      * Partagé par l'enregistrement d'un résultat identifié et par l'enregistrement d'une prise.
      */
-    private suspend fun resolveMedicamentId(identifie: MedicamentIdentifie): Long {
+    private suspend fun idMedicamentOuCreer(identifie: MedicamentIdentifie): Long {
         val produit = identifie.produit
         medicamentDao.parProduitId(produit.id)?.let { return it.id }
         val nouveauMedicament = Medicament(
