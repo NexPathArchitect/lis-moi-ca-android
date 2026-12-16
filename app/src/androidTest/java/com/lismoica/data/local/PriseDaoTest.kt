@@ -49,7 +49,7 @@ class PriseDaoTest {
     }
 
     @Test
-    fun `retrouve la derniere prise dans la periode`() = runTest {
+    fun retrouveDernierePriseDansLaPeriode() = runTest {
         val medicamentId = creerMedicament()
         db.priseDao().enregistrer(Prise(medicamentId = medicamentId, date = 1_700_000_100_000))
         val priseRecente = db.priseDao().enregistrer(Prise(medicamentId = medicamentId, date = 1_700_000_200_000))
@@ -61,7 +61,7 @@ class PriseDaoTest {
     }
 
     @Test
-    fun `retourne null hors de la periode`() = runTest {
+    fun retourneNullHorsPeriode() = runTest {
         val medicamentId = creerMedicament()
         db.priseDao().enregistrer(Prise(medicamentId = medicamentId, date = 1_700_000_100_000))
 
@@ -71,7 +71,7 @@ class PriseDaoTest {
     }
 
     @Test
-    fun `retourne null quand aucune prise n'existe`() = runTest {
+    fun retourneNullQuandAucunePrise() = runTest {
         val medicamentId = creerMedicament()
 
         val trouvee = db.priseDao().derniereDepuis(medicamentId, depuis = 1_700_000_000_000)
