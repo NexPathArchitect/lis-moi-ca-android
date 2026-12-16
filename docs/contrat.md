@@ -1,6 +1,6 @@
 # Lis-moi ça — Contrat et noms du projet
 
-**Version 1.6 — ajout de l'entité `Prise`, du bouton « Pris » et de l'alerte de double dose (brouillon en attente de validation des deux), révisé le 15 déc.** · Isabelle Easton · Xuefeng Hu
+**Version 1.7 — entité `Prise`, bouton « Pris » et alerte de double dose ; réponses d'Isabelle reprises pour la méthode, l'emplacement de l'appel et le texte vocal, en attente d'approbation finale, révisé le 16 déc.** · Isabelle Easton · Xuefeng Hu
 **Référence :** section 3 du [plan de travail S1-S3](plan-travail-s1-s3-lis-moi-ca.md)
 
 Toute modification de ce document passe par une pull request **approuvée par les deux**.
@@ -339,12 +339,16 @@ Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur
 
 ### Bouton « Pris » et alerte de double dose (Isabelle, UI)
 
-- **Confirmation** : bouton « Pris » qui appelle `repository.enregistrerPrise(...)` (nom de la méthode `LireViewModel` à préciser par Isabelle — ⚠️ à valider).
-- **Période** : côté UI/ViewModel, matin = début de journée (`00:00`), soir = midi (`12:00`) ; l'UI calcule `depuis` et le passe au Repository.
-- **Alerte** : si `dernierePrise(...)` trouve une prise dans la même période, message vocal du type « vous avez déjà pris X ce matin à 8 h 05 » — **information seulement, pas de conseil médical**.
-- **Cas limite** : prise à `23 h` puis scan à `1 h` → nouveau matin, pas d'alerte.
-
-> ⚠️ Points à valider avec Isabelle : emplacement de l'appel (avant / après l'enregistrement), texte vocal final de l'alerte, et nom de la méthode ViewModel.
+- **Méthode ViewModel :** `LireViewModel.marquerPris()` appelle `repository.enregistrerPrise(...)`.
+- **Bouton indépendant :** le bouton « Pris » est séparé de « Oui, l'enregistrer ». `enregistrerPrise()` crée le médicament s'il n'existe pas encore, donc l'enregistrement de la prise ne dépend pas de la confirmation d'enregistrement du médicament.
+- **Période :** côté UI/ViewModel, matin = début de journée (`00:00`), soir = midi (`12:00`) ; l'UI calcule `depuis` et le passe au Repository.
+- **Emplacement de l'alerte :** juste après une identification réussie (`RésultatIdentification.Identifie`), **avant** que la voix lise le résultat ; l'alerte est dite en premier.
+- **Texte vocal de l'alerte** : l'heure passe par `preparerPourVoix()` comme le reste du texte.
+  - Matin : « Attention : vous avez déjà pris [nom] ce matin à 8 h 05. »
+  - Après-midi (avant 18 h) : « … cet après-midi à 14 h 10. »
+  - Soir (après 18 h) : « … ce soir à 19 h 30. »
+  - **Information seulement, pas de conseil médical.**
+- **Cas limite :** prise à `23 h` puis scan à `1 h` → nouveau matin, pas d'alerte.
 
 ---
 
@@ -363,7 +367,8 @@ Le vote est dans `LireViewModel`, et non dans `AnalyseurEtiquette` : l'analyseur
 | `ConcordanceTest` | Xuefeng |
 | `LisMoiRepositoryTest` (avec `FauxDao` et `FausseApi`) : déduplication `enregistrerPrise`, `dernierePrise` par période, retour `null` | Xuefeng |
 | `MedicamentDaoTest`, `LectureDaoTest`, `PriseDaoTest` (tests instrumentés) | Xuefeng |
-| Test du bouton « Pris », du calcul de période et de l'alerte double dose (nom à préciser) | Isabelle |
+| `PeriodePriseTest` : calcul de `depuis`, cas limite 23 h / 1 h | Isabelle |
+| `MessagesPriseTest` : texte de l'alerte de double dose | Isabelle |
 
 ---
 
