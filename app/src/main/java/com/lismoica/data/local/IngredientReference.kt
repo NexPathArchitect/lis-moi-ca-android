@@ -5,6 +5,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/**
+ * Ingrédient actif d'un [ProduitReference], copié de l'API Santé Canada puis mis en cache localement.
+ * [concentrationTexte] conserve le texte brut de l'API ; [concentration] est la valeur numérique
+ * extraite, `null` si la concentration ne se laisse pas lire.
+ */
 @Entity(
     foreignKeys = [
         ForeignKey(
