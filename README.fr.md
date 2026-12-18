@@ -181,6 +181,15 @@ L'APK debug se trouve dans `app/build/outputs/apk/debug/`.
 ./gradlew assembleDebugAndroidTest
 ```
 
+### Dépannage
+
+- **Échec de la synchronisation Gradle ou dépendances introuvables** : vérifier le JDK 11, la plateforme SDK Android 37 et la connexion Internet pour le téléchargement des dépendances, puis laisser la synchronisation se terminer.
+- **Les tests unitaires ne se lancent pas** : sous Windows utiliser `.\gradlew.bat testDebugUnitTest`. Dans les tests unitaires, les couches Room et API sont remplacées par des simulacres en mémoire ; aucun appareil physique n'est requis.
+- **« Aucun produit trouvé »** : le DIN est valide en format mais la base DPD ne renvoie aucun résultat ; vérifier le numéro sur l'étiquette.
+- **Hors ligne, sans cache** : l'appareil n'a pas de réseau et aucune référence sauvegardée pour ce produit ; se reconnecter à Internet et réessayer.
+- **Délai dépassé ou erreur réseau** : la requête DPD a dépassé le délai (10 s) ou renvoyé une erreur HTTP ; vérifier la connexion et choisir **Réessayer**.
+- **Caméra qui ne s'ouvre pas ou permission refusée** : vérifier la permission caméra dans les réglages système. Si la permission a été refusée deux fois, Android n'affiche plus la fenêtre ; ouvrir les réglages depuis le bouton de l'application.
+
 ## Architecture
 
 ```text

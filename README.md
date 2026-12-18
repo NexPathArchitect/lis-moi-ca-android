@@ -181,6 +181,15 @@ The debug APK is generated under `app/build/outputs/apk/debug/`.
 ./gradlew assembleDebugAndroidTest
 ```
 
+### Troubleshooting
+
+- **Gradle sync fails or dependencies cannot be resolved**：check JDK 11, Android SDK platform 37 and an internet connection for dependency download, then let Gradle sync finish.
+- **Unit tests do not run**：on Windows use `.\gradlew.bat testDebugUnitTest`. In unit tests the Room and API layers are replaced by in-memory fakes, so no physical device is required.
+- **"No product found"**：the DIN is valid in format but the DPD database returns no match; verify the number against the label.
+- **Offline, no cache**：the device has no network and no saved reference for that product; reconnect to the internet and retry.
+- **Network timeout or error**：the DPD request timed out (10 s) or returned an HTTP error; check the connection and choose **Réessayer**.
+- **Camera does not open or permission is denied**：check the camera permission in the system settings. If the permission was denied twice, Android no longer shows the prompt; open the settings from the in-app button.
+
 ## Architecture
 
 ```text

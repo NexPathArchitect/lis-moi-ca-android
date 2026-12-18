@@ -181,6 +181,15 @@ debug APK 生成在 `app/build/outputs/apk/debug/`。
 ./gradlew assembleDebugAndroidTest
 ```
 
+### 排障
+
+- **Gradle 同步失败或依赖无法解析**：检查 JDK 11、Android SDK 37 平台和联网下载依赖，然后等待同步完成。
+- **单元测试跑不起来**：Windows 下用 `.\gradlew.bat testDebugUnitTest`。单元测试中 Room 和 API 层由内存替身替换，无需真机。
+- **「未找到产品」**：DIN 格式有效，但 DPD 数据库无匹配；请对照标签核对编号。
+- **离线、无缓存**：设备无网络，且该药品没有保存的参考记录；联网后重试。
+- **网络超时或错误**：DPD 请求超时（10 秒）或返回 HTTP 错误；检查连接后选择「重试」。
+- **相机打不开或权限被拒**：在系统设置里检查相机权限；若已拒绝两次，Android 不再弹框，请从应用内按钮进入设置。
+
 ## 项目架构
 
 ```text
