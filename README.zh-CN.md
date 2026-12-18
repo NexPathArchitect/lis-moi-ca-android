@@ -200,6 +200,8 @@ UI（Compose 屏幕）
   → Local：Room 数据库
 ```
 
+依赖方向单向：界面调用 ViewModel，ViewModel 调用 Repository，Repository 再调用 Remote（Retrofit）或 Local（Room）层；下层不反向调用界面或 ViewModel。
+
 Repository 负责把网络和 Room 错误转换成清楚的 UI 状态，避免原始异常直接抛给界面。
 
 ## 仓库结构

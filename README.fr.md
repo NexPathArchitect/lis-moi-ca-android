@@ -200,6 +200,8 @@ UI (écrans Compose)
   → Local : base Room
 ```
 
+Les dépendances vont dans un seul sens : l'UI appelle le ViewModel, le ViewModel appelle le Repository, qui appelle la couche Remote (Retrofit) ou Local (Room). Les couches inférieures ne rappellent pas l'UI ni le ViewModel.
+
 Le Repository simplifie l'UI : il traduit les erreurs réseau et Room en états clairs pour l'écran, au lieu de laisser des exceptions brutes remonter vers les écrans.
 
 ## Structure du dépôt

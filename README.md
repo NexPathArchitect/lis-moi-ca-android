@@ -200,6 +200,8 @@ UI (Compose screens)
   → Local: Room database
 ```
 
+Dependencies point one way only: the UI calls the ViewModel, the ViewModel calls the Repository, and the Repository calls the Remote (Retrofit) or Local (Room) layer. The lower layers do not call back into the UI or the ViewModel.
+
 The Repository keeps the UI simple: it translates network and Room failures into clear UI states instead of throwing raw exceptions to the screens.
 
 ## Repository structure
