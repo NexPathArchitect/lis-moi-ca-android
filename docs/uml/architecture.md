@@ -9,6 +9,7 @@ L'application suit une **architecture en couches avec MVVM** — ce n'est pas du
 - **Couche UI** (`ui/`) : écrans Compose + ViewModels. Le ViewModel détient l'état de l'écran et appelle le repository ; il ne fait ni requête API ni SQL directement.
 - **Couche données** : `data.repository` est la source unique que l'UI interroge ; il répartit vers `data.local` (Room) ou `data.remote` (Retrofit).
 - **`model/`** : types et fonctions communs aux deux couches.
+- **Sens unique des dépendances** : l'appel descend UI → ViewModel → Repository → Remote/Local ; les couches inférieures (Repository, Remote, Local) ne rappellent pas l'UI ni le ViewModel.
 
 Différence avec le MVC : en MVC, la Vue est un layout XML, le Contrôleur est l'Activity, le Modèle est la donnée. Ici, Compose est la vue, le ViewModel joue le rôle de détenteur d'état / présentateur, et le repository est le médiateur qui choisit entre cache local et API.
 
