@@ -146,6 +146,13 @@ Lis-moi ça 用相机读取标签，通过加拿大卫生部 DPD 数据库识别
 
 在真机上，应用请求相机权限时请允许。
 
+### 数据与部署
+
+- 应用数据保存在设备本地的 Room SQLite 数据库（`lismoica.db`）；无外部数据库服务器，使用应用无需账号或密码。
+- 首次启动时创建数据库，并写入四个默认分类：Médicament、Courrier、Menu、Autre。
+- 加拿大卫生部 DPD 查询走公开 API，无需 API 密钥；唯一需要的网络访问就是这次 DPD 查询。
+- release 构建对 `androidx.**`、`kotlin.**`、`kotlinx.**` 包启用优化。
+
 ### 如何测试
 
 **单元测试**

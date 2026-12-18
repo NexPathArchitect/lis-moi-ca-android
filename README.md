@@ -146,6 +146,13 @@ Other built-ins (no external dependency version): Android built-in `TextToSpeech
 
 On a physical device, allow camera permission when the app asks for it.
 
+### Data and deployment
+
+- The app stores its data in a local Room SQLite database (`lismoica.db`) on the device; there is no external database server, and no account or password is required to use it.
+- On first launch, the database is created with four default categories: Médicament, Courrier, Menu, Autre.
+- The Health Canada DPD lookup uses the public API and needs no API key; the only required network access is that DPD query.
+- The release build enables optimization for the `androidx.**`, `kotlin.**` and `kotlinx.**` packages.
+
 ### How to test
 
 **Unit tests**

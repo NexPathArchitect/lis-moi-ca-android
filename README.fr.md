@@ -146,6 +146,13 @@ Autres éléments intégrés (aucune dépendance externe) : `TextToSpeech` Andro
 
 Sur un appareil physique, autoriser la permission caméra quand l'application la demande.
 
+### Données et déploiement
+
+- L'application stocke ses données dans une base SQLite Room locale (`lismoica.db`) sur l'appareil ; il n'y a pas de serveur de base de données externe, et aucun compte ni mot de passe n'est requis pour l'utiliser.
+- Au premier démarrage, la base est créée avec quatre catégories par défaut : Médicament, Courrier, Menu, Autre.
+- La recherche DPD de Santé Canada utilise l'API publique et ne nécessite aucune clé API ; le seul accès réseau requis est cette requête DPD.
+- La compilation release active l'optimisation pour les packages `androidx.**`, `kotlin.**` et `kotlinx.**`.
+
 ### Comment tester
 
 **Tests unitaires**
