@@ -85,17 +85,39 @@ Lis-moi ça 用相机读取标签，通过加拿大卫生部 DPD 数据库识别
 
 ## 技术栈
 
-- Kotlin 2.2.10
-- Jetpack Compose 和 Material 3
-- Navigation Compose
-- CameraX
-- ML Kit 文字识别
-- Text-to-Speech 语音合成
-- Retrofit 和 OkHttp
-- kotlinx.serialization
-- Room 2.8.5
-- Flow / StateFlow
-- 加拿大卫生部 DPD API
+版本取自 `gradle/libs.versions.toml` 与 `app/build.gradle.kts`。
+
+| 组件 | 版本 | 用途 |
+|---|---|---|
+| **构建与语言** | | |
+| AGP | 9.4.1 | Android 构建插件 |
+| Kotlin | 2.2.10 | 应用语言；协程处理异步 |
+| KSP | 2.2.10-2.0.2 | Room 注解处理 |
+| JDK | 11 | source/target 兼容 Java 11 |
+| **UI 与导航** | | |
+| Compose BOM · Material 3 | 2026.02.01 | 声明式 UI；Material 3 由 BOM 对齐 |
+| Navigation Compose | 2.10.2 | 屏幕导航 |
+| Lifecycle | 2.11.0 | runtime / viewmodel / runtime-compose / viewmodel-compose |
+| Activity Compose | 1.13.0 | `ComponentActivity` 接入 Compose |
+| core-ktx | 1.19.1 | Android KTX 扩展 |
+| **相机与 OCR** | | |
+| CameraX | 1.7.0 | camera2 / lifecycle / view 预览与图像分析 |
+| ML Kit 文字识别 | 16.0.1 | 标签文字识别 |
+| **网络 / 序列化 / 本地** | | |
+| Retrofit | 2.12.0 | DPD API HTTP 客户端 |
+| retrofit2-kotlinx-serialization-converter | 1.0.0 | Retrofit ↔ kotlinx.serialization |
+| OkHttp | 4.12.0 | 底层客户端、请求超时 |
+| kotlinx-serialization-json | 1.11.0 | JSON 反序列化 |
+| Room | 2.8.5 | runtime / ktx / compiler |
+| **测试** | | |
+| JUnit | 4.13.2 | JVM 单元测试 |
+| androidx.test.ext junit | 1.3.0 | 仪器化测试 |
+| Espresso | 3.7.0 | UI 测试 |
+| kotlinx-coroutines-test | 1.9.0 | 协程测试调度器 |
+
+应用配置：`applicationId = com.lismoica`，`versionName 1.0`，`minSdk 26`，`targetSdk` / `compileSdk 37`。
+
+其他内置项（无外部版本依赖）：Android 内置 `TextToSpeech` 语音朗读、Kotlin Flow / StateFlow 响应式状态、加拿大卫生部 DPD 公开 API 作为数据源。
 
 ## 如何运行
 
@@ -199,7 +221,8 @@ docs/
 
 ## 当前状态和已知限制
 
-- 主演示链路可用：输入 DIN → 查询 DPD → 识别产品 → 语音朗读 → 保存药品和朗读记录；历史屏列出已保存记录，点按可重听。
+- 主演示链路可用：输入 DIN → 查询 DPD → 识别产品 → 语音朗读 → 保存药品和朗读记录。「Pris」按钮登记一次服药；若同一药品在同一时段（上午 / 晚上）已服过，应用会发出提醒。
+- 历史屏列出已保存记录，点按可重听。
 - 完整离线缓存回退尚未完成；DPD 查询需要联网。
 - NPN 编号会被拦截并提示暂不支持；天然健康产品数据库尚未接入。
 - 药品列表卡片目前只显示品牌名；成分/剂量副标题还需要打磨。
@@ -207,7 +230,7 @@ docs/
 
 ## 后续改进
 
-- 服药提醒和双剂量提醒（同一药品、同一上午/下午时段）。
+- 定时服药提醒。
 - 收藏、筛选和条码扫描。
 - 接入天然健康产品（NPN）数据库。
 - 完整离线缓存回退。

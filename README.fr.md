@@ -85,17 +85,39 @@ Caméra / saisie manuelle du DIN
 
 ## Technologies
 
-- Kotlin 2.2.10
-- Jetpack Compose et Material 3
-- Navigation Compose
-- CameraX
-- ML Kit reconnaissance de texte
-- Synthèse vocale Text-to-Speech
-- Retrofit et OkHttp
-- kotlinx.serialization
-- Room 2.8.5
-- Flow / StateFlow
-- API DPD de Santé Canada
+Versions issues de `gradle/libs.versions.toml` et `app/build.gradle.kts`.
+
+| Composant | Version | Rôle |
+|---|---|---|
+| **Build & langage** | | |
+| AGP | 9.4.1 | Plugin de compilation Android |
+| Kotlin | 2.2.10 | Langage de l'application ; coroutines pour l'asynchrone |
+| KSP | 2.2.10-2.0.2 | Traitement des annotations Room |
+| JDK | 11 | Compatibilité source/target Java 11 |
+| **UI & navigation** | | |
+| Compose BOM · Material 3 | 2026.02.01 | UI déclarative ; Material 3 aligné par le BOM |
+| Navigation Compose | 2.10.2 | Navigation entre les écrans |
+| Lifecycle | 2.11.0 | runtime / viewmodel / runtime-compose / viewmodel-compose |
+| Activity Compose | 1.13.0 | Intégration `ComponentActivity` à Compose |
+| core-ktx | 1.19.1 | Extensions Android KTX |
+| **Caméra & OCR** | | |
+| CameraX | 1.7.0 | Aperçu camera2 / lifecycle / view et analyse d'images |
+| Reconnaissance de texte ML Kit | 16.0.1 | Reconnaissance du texte sur l'étiquette |
+| **Réseau / sérialisation / local** | | |
+| Retrofit | 2.12.0 | Client HTTP pour l'API DPD |
+| retrofit2-kotlinx-serialization-converter | 1.0.0 | Retrofit ↔ kotlinx.serialization |
+| OkHttp | 4.12.0 | Client sous-jacent, délais de requête |
+| kotlinx-serialization-json | 1.11.0 | Désérialisation JSON |
+| Room | 2.8.5 | runtime / ktx / compiler |
+| **Tests** | | |
+| JUnit | 4.13.2 | Tests unitaires JVM |
+| androidx.test.ext junit | 1.3.0 | Tests instrumentés |
+| Espresso | 3.7.0 | Tests UI |
+| kotlinx-coroutines-test | 1.9.0 | Dispatchers de test des coroutines |
+
+Configuration : `applicationId = com.lismoica`, `versionName 1.0`, `minSdk 26`, `targetSdk` / `compileSdk 37`.
+
+Autres éléments intégrés (aucune dépendance externe) : `TextToSpeech` Android pour la lecture vocale, Flow / StateFlow Kotlin pour l'état réactif, et l'API publique DPD de Santé Canada comme source de données.
 
 ## Démarrer
 
@@ -199,7 +221,8 @@ docs/
 
 ## État actuel et limites connues
 
-- Le parcours principal de démonstration fonctionne : saisie DIN → recherche DPD → produit reconnu → voix → enregistrement du médicament et de la lecture ; l'écran Historique liste les lectures enregistrées et les réécoute au toucher.
+- Le parcours principal de démonstration fonctionne : saisie DIN → recherche DPD → produit reconnu → voix → enregistrement du médicament et de la lecture. Le bouton « Pris » enregistre une prise ; l'application avertit si le même médicament a déjà été pris plus tôt dans la même période (matin / soir).
+- L'écran Historique liste les lectures enregistrées et les réécoute au toucher.
 - Le repli complet hors ligne n'est pas terminé. La recherche DPD nécessite Internet.
 - Les numéros NPN sont interceptés et affichés comme non pris en charge ; la base des produits de santé naturels n'est pas encore intégrée.
 - La liste des médicaments affiche actuellement la marque ; le sous-titre avec ingrédients/dose reste à polir.
@@ -207,7 +230,7 @@ docs/
 
 ## Évolutions possibles
 
-- Rappels de prise et avertissement de double dose (même médicament, même période matin/soir).
+- Rappels de prise programmés.
 - Favoris, filtres et lecture de code-barres.
 - Intégration de la base des produits de santé naturels (NPN).
 - Repli complet hors ligne.

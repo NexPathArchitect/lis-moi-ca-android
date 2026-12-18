@@ -85,17 +85,39 @@ Camera / manual DIN entry
 
 ## Technologies
 
-- Kotlin 2.2.10
-- Jetpack Compose and Material 3
-- Navigation Compose
-- CameraX
-- ML Kit text recognition
-- Text-to-Speech
-- Retrofit and OkHttp
-- kotlinx.serialization
-- Room 2.8.5
-- Flow / StateFlow
-- Health Canada DPD API
+Versions are taken from `gradle/libs.versions.toml` and `app/build.gradle.kts`.
+
+| Component | Version | Purpose |
+|---|---|---|
+| **Build & language** | | |
+| AGP | 9.4.1 | Android build plugin |
+| Kotlin | 2.2.10 | Application language; coroutines for async work |
+| KSP | 2.2.10-2.0.2 | Room annotation processing |
+| JDK | 11 | source/target compatibility Java 11 |
+| **UI & navigation** | | |
+| Compose BOM · Material 3 | 2026.02.01 | Declarative UI; Material 3 aligned by the BOM |
+| Navigation Compose | 2.10.2 | Navigation between screens |
+| Lifecycle | 2.11.0 | runtime / viewmodel / runtime-compose / viewmodel-compose |
+| Activity Compose | 1.13.0 | `ComponentActivity` integration with Compose |
+| core-ktx | 1.19.1 | Android KTX extensions |
+| **Camera & OCR** | | |
+| CameraX | 1.7.0 | camera2 / lifecycle / view preview and image analysis |
+| ML Kit text recognition | 16.0.1 | Text recognition on the label |
+| **Network / serialization / local** | | |
+| Retrofit | 2.12.0 | HTTP client for the DPD API |
+| retrofit2-kotlinx-serialization-converter | 1.0.0 | Retrofit ↔ kotlinx.serialization |
+| OkHttp | 4.12.0 | Underlying client, request timeouts |
+| kotlinx-serialization-json | 1.11.0 | JSON deserialization |
+| Room | 2.8.5 | runtime / ktx / compiler |
+| **Tests** | | |
+| JUnit | 4.13.2 | JVM unit tests |
+| androidx.test.ext junit | 1.3.0 | Instrumented tests |
+| Espresso | 3.7.0 | UI tests |
+| kotlinx-coroutines-test | 1.9.0 | Coroutine test dispatchers |
+
+App config: `applicationId = com.lismoica`, `versionName 1.0`, `minSdk 26`, `targetSdk` / `compileSdk 37`.
+
+Other built-ins (no external dependency version): Android built-in `TextToSpeech` for voice playback, Kotlin Flow / StateFlow for reactive state, and the public Health Canada DPD API as the data source.
 
 ## Getting started
 
@@ -199,7 +221,8 @@ docs/
 
 ## Current status and known limits
 
-- The main demo chain works: DIN entry → DPD lookup → recognized product → TTS → save medicine and reading; the history screen lists saved readings and replays them on tap.
+- The main demo chain works: DIN entry → DPD lookup → recognized product → TTS → save medicine and reading. The "Pris" button records a dose; the app warns if the same medicine was already taken earlier in the same morning/evening period.
+- The history screen lists saved readings and replays them on tap.
 - Full offline cache fallback is not finished. The DPD lookup needs internet access.
 - NPN numbers are intercepted and shown as unsupported; the natural health product database is not integrated yet.
 - The medicine list card currently shows the brand name; the ingredient/strength subtitle still needs polishing.
@@ -207,7 +230,7 @@ docs/
 
 ## Possible improvements
 
-- Medication reminders and a double-dose warning (same medicine, same morning/evening period).
+- Scheduled medication reminders.
 - Favorites, filters and barcode scanning.
 - Natural health product (NPN) database integration.
 - Full offline cache fallback.
