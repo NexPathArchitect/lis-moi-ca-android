@@ -95,4 +95,4 @@ Catégories par défaut créées au premier démarrage par un `RoomDatabase.Call
 
 **Migration 1 → 2** : la table `Prise` est ajoutée avec son index sans supprimer les données existantes (`MIGRATION_1_2` dans `AppDatabase`) ; vérifiée sur appareil réel, les anciennes lectures sont conservées.
 
-Restent une amélioration future : la table `Rappel`, les notifications WorkManager programmées (rappel horaire/posologie) et le dictionnaire d'abréviations de posologie.
+La table `Prise`, le bouton « Pris » et l'alerte de double dose sont inclus dans la présente remise. Restent une amélioration future : la table `Rappel`, les notifications WorkManager programmées (rappel horaire/posologie) et le dictionnaire d'abréviations de posologie.

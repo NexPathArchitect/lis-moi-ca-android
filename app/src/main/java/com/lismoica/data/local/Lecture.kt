@@ -5,6 +5,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/**
+ * Lecture gardée dans l'historique : texte lu sur l'étiquette et texte préparé pour la voix.
+ * La catégorie est référencée par [categorieId] ; le médicament lié est [medicamentId],
+ * qui devient `null` si ce médicament est supprimé (SET_NULL).
+ */
 @Entity(
     foreignKeys = [
         ForeignKey(

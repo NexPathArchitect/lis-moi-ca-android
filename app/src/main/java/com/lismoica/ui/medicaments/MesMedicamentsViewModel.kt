@@ -11,11 +11,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * État d'interface de l'écran « Mes médicaments » : liste des médicaments et indicateur de chargement.
+ */
 data class MesMedicamentsUiState(
     val medicaments: List<Medicament> = emptyList(),
     val chargement: Boolean = true,
 )
 
+/**
+ * ViewModel de l'écran « Mes médicaments ». Il collecte la liste des médicaments du Repository
+ * et l'expose comme [StateFlow] ; il ne modifie pas les données.
+ */
 class MesMedicamentsViewModel(
     private val repository: LisMoiRepository,
 ) : ViewModel() {
@@ -33,6 +40,9 @@ class MesMedicamentsViewModel(
         }
     }
 
+    /**
+     * Fabrique du ViewModel, fournie par le conteneur d'application qui injecte le Repository.
+     */
     class Factory(
         private val repository: LisMoiRepository,
     ) : ViewModelProvider.Factory {
