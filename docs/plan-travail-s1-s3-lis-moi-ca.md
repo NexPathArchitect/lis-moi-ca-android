@@ -38,7 +38,7 @@ Pointer un pot → trouver le DIN → identifier le produit via l'API Santé Can
 | Avant le 9 déc. | D'abord le chemin cœur : caméra/DIN, `identifier()`, enregistrement d'un médicament et d'une lecture, confirmation et voix. La répétition a lieu le 8 déc. |
 | Entre le 10 et le 15 déc. | Cache hors ligne, Historique, photo fixe, saisie manuelle du numéro, tests complémentaires, diagrammes PNG, journal des défis, rapport et vidéo. |
 
-**Reporté en amélioration future :** rappels et prises de médicaments (`WorkManager`), code-barres, produits naturels NPN, favoris et filtres de l'historique. Ces éléments pourront être présentés dans le rapport comme évolutions possibles, mais ils ne bloquent pas la démo du 9 déc.
+**Reporté en amélioration future :** rappels programmés (`WorkManager`) et table `Rappel`, code-barres, produits naturels NPN, favoris et filtres de l'historique. La table `Prise`, le bouton « Pris » et l'alerte de double dose sont traités dans la présente remise. Ces éléments reportés pourront être présentés dans le rapport comme évolutions possibles.
 
 ---
 
@@ -155,7 +155,7 @@ data class Lecture(
 - `ProduitReference` → `Medicament` : **RESTRICT**. Un nettoyage du cache ne supprime que les produits qui ne sont liés à aucun médicament.
 - `Medicament` → `Lecture` : `SET_NULL` (la lecture reste dans l'historique).
 
-Les tables `Rappel` et `Prise`, ainsi que les rappels WorkManager et l'enregistrement des prises, restent une amélioration future après la remise S3.
+La table `Rappel` et les rappels WorkManager programmés restent une amélioration future. La table `Prise` (FK `medicamentId` → `Medicament`, CASCADE, champ `date` `Long`), l'enregistrement d'une prise et la migration Room v2 sont inclus dans la présente remise.
 
 ### 3.3 Résultat d'identification et gestion des erreurs
 
@@ -404,7 +404,7 @@ La saisie manuelle du numéro et la photo fixe ne sont pas des blocages de la d�
 
 Les éléments suivants ne sont pas comptés dans la démo du 9 déc. ni dans la remise minimale du 15 déc. ; ils seront présentés comme évolutions possibles du produit :
 
-- Tables `Rappel` et `Prise`, rappels WorkManager, bouton « Pris » et avertissement de double dose.
+- Table `Rappel` et rappels WorkManager programmés. (La table `Prise`, le bouton « Pris » et l'alerte de double dose sont traités dans la présente remise.)
 - Reconnaissance et association du code-barres UPC/pharmacie.
 - Parcours complet des produits naturels NPN (client LNHPD et suppléments).
 - Favoris et filtres de l'historique par catégorie.

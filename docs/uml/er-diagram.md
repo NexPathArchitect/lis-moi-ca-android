@@ -10,6 +10,7 @@ erDiagram
     PRODUITREFERENCE ||--o{ INGREDIENTREFERENCE : "produitId · CASCADE"
     PRODUITREFERENCE ||--o{ MEDICAMENT : "produitId · RESTRICT"
     MEDICAMENT ||--o{ LECTURE : "medicamentId · SET_NULL"
+    MEDICAMENT ||--o{ PRISE : "medicamentId · CASCADE"
 
     CATEGORIE {
         Long id PK
@@ -55,6 +56,12 @@ erDiagram
         Long medicamentId FK "nullable"
         Boolean favori "amélioration future, par défaut false"
     }
+
+    PRISE {
+        Long id PK
+        Long medicamentId FK
+        Long date "prise de médicament"
+    }
 ```
 
 ## Règles de suppression
@@ -65,6 +72,7 @@ erDiagram
 | `ProduitReference` → `Medicament` | **RESTRICT** : refusée si un médicament personnel l'utilise |
 | `Categorie` → `Lecture` | **RESTRICT** : refusée si des lectures l'utilisent |
 | `Medicament` → `Lecture` | **SET_NULL** : la lecture reste dans l'historique, référence perdue |
+| `Medicament` → `Prise` | **CASCADE** : la prise est supprimée avec le médicament |
 
 ## Index uniques
 
@@ -80,7 +88,8 @@ erDiagram
 | `ProduitReferenceDao` | `ProduitReference`, `IngredientReference` |
 | `MedicamentDao` | `Medicament` |
 | `LectureDao` | `Lecture` |
+| `PriseDao` | `Prise` |
 
 Catégories par défaut créées au premier démarrage par un `RoomDatabase.Callback` : `Médicament`, `Courrier`, `Menu`, `Autre`.
 
-Les tables `Rappel` et `Prise`, les rappels WorkManager et l'enregistrement des prises restent une amélioration future après la remise S3.
+La table `Rappel`, les rappels WorkManager programmés restent une amélioration future ; la table `Prise`, le bouton « Pris » et l'alerte de double dose sont inclus dans la présente remise.
