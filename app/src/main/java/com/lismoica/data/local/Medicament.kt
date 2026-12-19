@@ -5,6 +5,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/**
+ * Médicament sauvegardé par l'utilisateur, rattaché à un [ProduitReference] reconnu.
+ * [nomAffiche] reprend le nom officiel du produit ; [posologie] et [codeBarres] sont vides
+ * dans la démo. [actif] permet de garder l'historique sans afficher les médicaments retirés.
+ */
 @Entity(
     foreignKeys = [
         ForeignKey(
